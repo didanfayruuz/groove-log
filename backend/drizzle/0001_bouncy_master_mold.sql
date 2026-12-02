@@ -1,0 +1,2 @@
+ALTER TABLE "collections" DROP CONSTRAINT "collections_user_album_status_uq";--> statement-breakpoint
+ALTER TABLE "collections" ADD CONSTRAINT "collections_user_album_status_uq" UNIQUE NULLS NOT DISTINCT("user_id","album_id","release_id");

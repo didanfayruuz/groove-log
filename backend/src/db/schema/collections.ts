@@ -20,7 +20,7 @@ export const collections = pgTable(
     addedAt: timestamp("added_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
-    unique("collections_user_album_status_uq").on(t.userId, t.albumId, t.status),
+    unique("collections_user_album_status_uq").on(t.userId, t.albumId, t.releaseId).nullsNotDistinct(),
     index("collections_user_idx").on(t.userId),
   ]
 );
