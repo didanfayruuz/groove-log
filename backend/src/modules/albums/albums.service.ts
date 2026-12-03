@@ -256,3 +256,12 @@ export async function listGenres() {
     .orderBy(desc(albumCount), asc(genres.name))
     .limit(50);
 }
+
+// Dipakai modul lain untuk menempelkan ringkasan album ke datanya
+export async function getAlbumSummaries(ids: string[]) {
+  const rows = ids.length
+    ? await db.select(albumColumns).from(albums).where(inArray(albums.id, ids))
+    : [];
+  const items = await attachMeta(rows);
+  return new Map(items.map((a) => [a.id, a] as const));
+}
