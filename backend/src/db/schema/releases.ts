@@ -12,10 +12,10 @@ export const releases = pgTable(
       .notNull()
       .references(() => albums.id, { onDelete: "cascade" }),
     title: varchar("title", { length: 255 }).notNull(),
-    releaseDate: varchar("release_date", { length: 20 }),
+    releaseDate: varchar("release_date", { length: 10 }),
     country: varchar("country", { length: 10 }),
     barcode: varchar("barcode", { length: 50 }),
-    format: releaseFormat("format"),
+    format: varchar("format", { length: 50 }),
   },
   (t) => [index("releases_album_idx").on(t.albumId)]
 );

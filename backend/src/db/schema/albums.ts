@@ -1,4 +1,4 @@
-import { pgTable, uuid, varchar, text, integer, timestamp, primaryKey } from "drizzle-orm/pg-core";
+import { pgTable, uuid, varchar, text, integer, timestamp, primaryKey, index, } from "drizzle-orm/pg-core";
 
 export const artists = pgTable("artists", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -7,17 +7,26 @@ export const artists = pgTable("artists", {
   sortName: varchar("sort_name", { length: 255 }).notNull(),
 });
 
-export const albums = pgTable("albums", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  mbid: uuid("mbid").notNull().unique(),
-  title: varchar("title", { length: 255 }).notNull(),
-  primaryType: varchar("primary_type", { length: 50 }),
-  firstReleaseDate: varchar("first_release_date", { length: 20 }),
-  coverUrl: text("cover_url"),
-  description: text("description"),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-});
+export const albums = pgTable(
+  "albums",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    mbid: uuid("mbid").notNull().unique(),
+    title: varchar("title", { length: 255 }).notNull(),
+    primaryType: varchar("primary_type", { length: 30 }),
+    firstReleaseDate: varchar("first_release_date", { length: 10 }),
+    releaseYear: integer("release_year"),
+    detailSyncedAt: timestamp("detail_synced_at", { withTimezone: true }),
+    coverUrl: text("cover_url"),
+    description: text("description"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("albums_title_idx").on(t.title),
+    index("albums_release_year_idx").on(t.releaseYear),
+  ]
+);
 
 export const albumArtists = pgTable(
   "album_artists",
