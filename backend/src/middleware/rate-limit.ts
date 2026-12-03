@@ -20,3 +20,14 @@ export const catalogLimiter = rateLimit({
     error: { code: "RATE_LIMITED", message: "Terlalu banyak request. Coba lagi sebentar." },
   },
 });
+
+export const reviewWriteLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: env.NODE_ENV === "production" ? 30 : 1000,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  keyGenerator: (req) => req.user!.id, // per user. Pasang SETELAH requireAuth
+  message: {
+    error: { code: "RATE_LIMITED", message: "Terlalu banyak perubahan review. Coba lagi nanti." },
+  },
+});
