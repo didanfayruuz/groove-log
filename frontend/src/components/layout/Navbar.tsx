@@ -1,6 +1,6 @@
 import { Link, NavLink, useNavigate } from "react-router-dom";
-import { Disc3 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import logo from "@/assets/logo-footer.svg";
 
 export default function Navbar() {
   const { user, logout } = useAuth();
@@ -17,10 +17,9 @@ export default function Navbar() {
   return (
     <header className="sticky top-0 z-40 border-b border-navy-800 bg-navy-950/90 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
-        <Link to="/" className="flex items-center gap-2 text-lg font-bold">
-          <Disc3 className="text-brand" />
-          GrooveLog
-        </Link>
+        <Link to="/" className="flex items-center">
+          <img src={logo} alt="GrooveLog" className="h-8 w-auto" />
+            </Link>
 
         <nav className="hidden items-center gap-6 text-sm md:flex">
           <NavLink to="/" end className={linkClass}>Explore</NavLink>
