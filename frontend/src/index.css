@@ -1,3 +1,4 @@
+@import "@fontsource-variable/inter";
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
@@ -115,6 +116,22 @@
     --sidebar-accent-foreground: oklch(0.985 0 0);
     --sidebar-border: oklch(1 0 0 / 10%);
     --sidebar-ring: oklch(0.556 0 0);
+}
+
+@theme {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+
+  /* GANTI nilai hex ini dengan warna asli dari Figma */
+  --color-navy-950: #0a0f1c;
+  --color-navy-900: #0f172a;
+  --color-navy-800: #1e293b;
+  --color-brand: #10b981;       /* emerald green */
+  --color-brand-dark: #059669;
+  --color-gold: #f59e0b;        /* amber gold */
+}
+
+body {
+  @apply bg-navy-950 text-slate-100 font-sans;
 }
 
 @layer base {
