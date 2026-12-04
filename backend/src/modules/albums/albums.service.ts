@@ -153,7 +153,7 @@ export async function listAlbums(input: ListQuery) {
     conditions.push(sql`exists (
       select 1 from ${albumGenres} ag
       join ${genres} g on g.id = ag.genre_id
-      where ag.album_id = ${albums.id} and g.name = ${input.genre}
+      where ag.album_id = ${albums.id} and lower(g.name) = ${input.genre}
     )`);
   }
   if (input.year) conditions.push(eq(albums.releaseYear, input.year));
@@ -166,9 +166,27 @@ export async function listAlbums(input: ListQuery) {
     asc(albums.title),
   ];
 
+  const oldestFirst = [
+    sql`${albums.releaseYear} asc nulls last`,
+    sql`${albums.firstReleaseDate} asc nulls last`,
+    asc(albums.title),
+  ];
+
   let order: SQL[];
   if (input.sort === "title") {
     order = [asc(albums.title)];
+  } else if (input.sort === "oldest") {
+    order = oldestFirst;
+  } else if (input.sort === "rating") {
+    order = [
+      sql`(
+        select avg(r.rating) from ${reviews} r
+        where r.album_id = ${albums.id}
+          and r.moderation_status = 'published'
+          and r.visibility = 'public'
+      ) desc nulls last`,
+      ...newestFirst,
+    ];
   } else if (input.sort === "newest" || !q) {
     order = newestFirst;
   } else {

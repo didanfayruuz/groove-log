@@ -80,9 +80,11 @@ const del = <T>(path: string) => request<T>(path, { method: "DELETE" });
 
 // ===== Endpoint per modul =====
 export const authApi = {
-  me: () => get<User>("/auth/me"),
-  login: (p: LoginPayload) => post<User>("/auth/login", p),
-  register: (p: RegisterPayload) => post<User>("/auth/register", p),
+  me: async () => (await get<{ data: { user: User } }>("/auth/me")).data.user,
+  login: async (p: LoginPayload) =>
+    (await post<{ data: { user: User } }>("/auth/login", p)).data.user,
+  register: async (p: RegisterPayload) =>
+    (await post<{ data: { user: User } }>("/auth/register", p)).data.user,
   logout: () => post<void>("/auth/logout"),
 };
 
@@ -93,7 +95,7 @@ export const albumsApi = {
 };
 
 export const genresApi = {
-  list: () => get<Genre[]>("/genres"),
+  list: () => get<{ data: Genre[] }>("/genres"),
 };
 
 export const reviewsApi = {

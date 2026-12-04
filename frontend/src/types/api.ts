@@ -9,9 +9,17 @@ export interface Pagination {
   totalPages: number;
 }
 
+export interface PaginationMeta {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+  external?: "skipped" | "cached" | "fresh" | "unavailable";
+}
+
 export interface Paginated<T> {
   data: T[];
-  pagination: Pagination;
+  meta: PaginationMeta;
 }
 
 export type ApiErrorCode =
@@ -50,7 +58,7 @@ export interface RegisterPayload {
 export interface Genre {
   id: string;
   name: string;
-  slug?: string;
+  albumCount?: number;
 }
 
 export interface Release {
@@ -61,13 +69,18 @@ export interface Release {
   format: string | null; // masih null di backend
 }
 
+export interface AlbumArtist {
+  id: string;
+  name: string;
+}
+
 export interface Album {
   id: string;
   title: string;
-  artist: string;
-  year: number | null;
+  artists: AlbumArtist[];
+  releaseYear: number | null;
   coverUrl: string | null;
-  genres: Genre[];
+  genres: string[];
   averageRating: number | null;
   reviewCount: number;
 }
@@ -80,7 +93,7 @@ export interface AlbumListParams {
   q?: string;
   genre?: string;
   year?: number;
-  sort?: "newest" | "oldest" | "rating" | "title";
+  sort?: "relevance" | "newest" | "oldest" | "rating" | "title";
   page?: number;
   limit?: number;
 }
@@ -98,7 +111,7 @@ export interface Review {
   createdAt: string;
   updatedAt: string;
   user?: Pick<User, "id" | "username" | "displayName" | "avatarUrl">;
-  album?: Pick<Album, "id" | "title" | "artist" | "coverUrl">;
+  album?: Pick<Album, "id" | "title" | "artists" | "coverUrl">;
 }
 
 export interface ReviewPayload {
