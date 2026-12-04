@@ -2,13 +2,12 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@fontsource-variable/geist";
 
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
     --font-heading: var(--font-sans);
-    --font-sans: 'Geist Variable', sans-serif;
+    --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
     --color-sidebar-ring: var(--sidebar-ring);
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -119,29 +118,23 @@
 }
 
 @theme {
-  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
-
-  /* GANTI nilai hex ini dengan warna asli dari Figma */
+  --color-page: #f3f4f6;      /* Canvas */
   --color-navy-950: #0a0f1c;
-  --color-navy-900: #0f172a;
-  --color-navy-800: #1e293b;
-  --color-brand: #10b981;       /* emerald green */
-  --color-brand-dark: #059669;
-  --color-gold: #f59e0b;        /* amber gold */
-}
-
-body {
-  @apply bg-navy-950 text-slate-100 font-sans;
+  --color-navy-900: #0f172a;  /* Midnight navy */
+  --color-navy-800: #1e293b;  /* kolom search di navbar */
+  --color-brand: #059669;     /* Emerald */
+  --color-brand-dark: #047857;
+  --color-gold: #f59e0b;      /* Rating amber */
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
-    }
+  }
   body {
-    @apply bg-background text-foreground;
-    }
+    @apply bg-page text-navy-900 font-sans;
+  }
   html {
     @apply font-sans;
-    }
+  }
 }
