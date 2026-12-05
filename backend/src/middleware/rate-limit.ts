@@ -31,3 +31,12 @@ export const reviewWriteLimiter = rateLimit({
     error: { code: "RATE_LIMITED", message: "Terlalu banyak perubahan review. Coba lagi nanti." },
   },
 });
+
+export const libraryWriteLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: env.NODE_ENV === "production" ? 120 : 2000,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  keyGenerator: (req) => req.user!.id, // pasang SETELAH requireAuth
+  message: { error: { code: "RATE_LIMITED", message: "Terlalu banyak perubahan library. Coba lagi nanti." } },
+});
