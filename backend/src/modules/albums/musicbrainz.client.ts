@@ -1,4 +1,5 @@
 import { env } from "../../config/env";
+import type { MbReleasePayload } from "./enrichment/enrichment.logic";
 
 const MB_BASE = "https://musicbrainz.org/ws/2";
 const MIN_GAP_MS = 1100; // batas MB: 1 request/detik
@@ -48,16 +49,26 @@ export type MbBrowseResponse = {
   "release-group-offset": number;
   "release-groups": MbReleaseGroup[];
 };
+export type MbReleaseBrowseResponse = {
+  "release-count": number;
+  "release-offset": number;
+  releases: MbReleasePayload[];
+};
+
+export type MbErrorKind = "timeout" | "rate_limited" | "http" | "parse" | "queue_full" | "network";
 
 export class MusicBrainzError extends Error {
-  constructor(public status: number | null, message: string) {
+  constructor(
+    public status: number | null,
+    message: string,
+    public kind: MbErrorKind = "http"
+  ) {
     super(message);
   }
 }
 
-// 429/503 = kena batas permintaan. Dibedakan dari gangguan biasa agar UI bisa jujur.
 export const isMbRateLimited = (err: unknown) =>
-  err instanceof MusicBrainzError && (err.status === 429 || err.status === 503);
+  err instanceof MusicBrainzError && (err.kind === "rate_limited" || err.status === 429 || err.status === 503);
 
 // ---- antrean: satu request per 1,1 detik untuk seluruh proses ----
 let chain: Promise<unknown> = Promise.resolve();
@@ -68,7 +79,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 function schedule<T>(task: () => Promise<T>): Promise<T> {
   if (pending >= MAX_PENDING) {
-    return Promise.reject(new MusicBrainzError(null, "Antrean MusicBrainz penuh"));
+    return Promise.reject(new MusicBrainzError(null, "Antrean MusicBrainz penuh", "queue_full"));
   }
   pending++;
   const result = chain.then(async () => {
@@ -100,7 +111,6 @@ async function mbGet<T>(path: string, params: Record<string, string | number>): 
           headers: { "User-Agent": env.MB_USER_AGENT, Accept: "application/json" },
           signal: ctrl.signal,
         });
-        // 503/429 = kena throttle. Hormati Retry-After bila ada, lalu coba lagi (maks 3 percobaan).
         if ((res.status === 503 || res.status === 429) && attempt < 2) {
           const retryAfter = Number(res.headers.get("retry-after"));
           const waitMs =
@@ -110,26 +120,36 @@ async function mbGet<T>(path: string, params: Record<string, string | number>): 
           await sleep(waitMs);
           continue;
         }
-        if (!res.ok) throw new MusicBrainzError(res.status, `MusicBrainz ${res.status}`);
-        return (await res.json()) as T;
+        if (res.status === 503 || res.status === 429) {
+          throw new MusicBrainzError(res.status, `MusicBrainz ${res.status}`, "rate_limited");
+        }
+        if (!res.ok) throw new MusicBrainzError(res.status, `MusicBrainz ${res.status}`, "http");
+        try {
+          return (await res.json()) as T;
+        } catch {
+          throw new MusicBrainzError(res.status, "MusicBrainz JSON tidak valid", "parse");
+        }
       } catch (err) {
         if (err instanceof MusicBrainzError) throw err;
-        throw new MusicBrainzError(null, `MusicBrainz gagal: ${(err as Error).message}`);
+        const isAbort = (err as Error).name === "AbortError";
+        throw new MusicBrainzError(
+          null,
+          `MusicBrainz gagal: ${(err as Error).message}`,
+          isAbort ? "timeout" : "network"
+        );
       } finally {
         clearTimeout(timer);
         lastStart = Date.now();
       }
     }
-    throw new MusicBrainzError(503, "MusicBrainz sibuk");
+    throw new MusicBrainzError(503, "MusicBrainz sibuk", "rate_limited");
   });
 }
 
 // ---- query Lucene ----
-// Frasa dibungkus tanda kutip: hanya backslash dan kutip yang perlu di-escape di dalamnya.
 const escapePhrase = (s: string) =>
   s.trim().replace(/\s+/g, " ").slice(0, 120).replace(/([\\"])/g, "\\$1");
 
-// Pencarian judul (fallback). Frasa utuh, bukan token lepas yang cocok ke ratusan ribu entri.
 function buildTitleQuery(q: string) {
   return `releasegroup:"${escapePhrase(q)}" AND (primarytype:album OR primarytype:ep)`;
 }
@@ -142,7 +162,6 @@ export function searchReleaseGroups(q: string, limit = 25, offset = 0) {
   });
 }
 
-// Langkah 1 alur artis-dulu: cari ENTITAS artis (nama atau alias).
 export function searchArtists(q: string, limit = 5) {
   const phrase = escapePhrase(q);
   return mbGet<MbArtistSearchResponse>("artist", {
@@ -151,8 +170,6 @@ export function searchArtists(q: string, limit = 5) {
   });
 }
 
-// Hanya dipakai saat tidak ada artis yang cocok persis: cari nama yang mirip (toleran typo)
-// untuk menawarkan "Maksud kamu ...?". Tidak pernah dipakai untuk memilih artis otomatis.
 export function searchArtistsFuzzy(q: string, limit = 5) {
   const terms = q
     .split(/\s+/)
@@ -164,8 +181,6 @@ export function searchArtistsFuzzy(q: string, limit = 5) {
   return mbGet<MbArtistSearchResponse>("artist", { query: `artist:(${terms})`, limit });
 }
 
-// Langkah 2: browse release group berdasarkan MBID artis (bukan query Lucene).
-// website-default menyingkirkan release group yang hanya berisi promo/bootleg/pseudo-release.
 export function browseArtistReleaseGroups(artistMbid: string, offset = 0, limit = 100) {
   return mbGet<MbBrowseResponse>("release-group", {
     artist: artistMbid,
@@ -178,6 +193,21 @@ export function browseArtistReleaseGroups(artistMbid: string, offset = 0, limit 
 }
 
 export function lookupReleaseGroup(mbid: string) {
-  // spasi akan dikirim sebagai "+", sesuai format `inc` MusicBrainz
   return mbGet<MbReleaseGroup>(`release-group/${mbid}`, { inc: "artists releases genres" });
+}
+
+// ---- Release Enrichment ----
+export function browseReleasesByReleaseGroup(rgMbid: string, offset = 0, limit = 100) {
+  return mbGet<MbReleaseBrowseResponse>("release", {
+    "release-group": rgMbid,
+    inc: "labels media",
+    limit,
+    offset,
+  });
+}
+
+export function lookupRelease(releaseMbid: string) {
+  return mbGet<MbReleasePayload>(`release/${releaseMbid}`, {
+    inc: "recordings media labels",
+  });
 }
