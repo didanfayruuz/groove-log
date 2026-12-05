@@ -1,17 +1,24 @@
 import { and, asc, desc, eq, inArray, sql, type SQL } from "drizzle-orm";
 import { db } from "../../db";
 import {
-  albumArtists, albumGenres, albums, artists, genres, releases, reviews,
+  albumArtists,
+  albumGenres,
+  albums,
+  artists,
+  genres,
+  releaseLabels,
+  releaseMedia,
+  releases,
+  reviews,
+  tracks,
 } from "../../db/schema";
 import { AppError } from "../../middleware/error";
 import { scheduleAlbumEnrichment } from "./albums.artwork";
-import { dedupe, syncCatalog, type SyncOutcome } from "./albums.discovery";
+import { syncCatalog, type SyncOutcome } from "./albums.discovery";
 import { deriveStatus, legacyExternal, type Category } from "./albums.logic";
-import { upsertAlbumDetail } from "./albums.sync";
-import { lookupReleaseGroup } from "./musicbrainz.client";
+import { countryLabel } from "./enrichment/enrichment.logic";
+import { enrichAlbum } from "./enrichment/enrichment.service";
 import type { ListQuery } from "./albums.validators";
-
-const DETAIL_TTL_MS = 30 * 24 * 60 * 60 * 1000; // detail dianggap segar 30 hari
 
 const likePattern = (s: string) => `%${s.replace(/[\\%_]/g, "\\$&")}%`;
 const prefixPattern = (s: string) => `${s.replace(/[\\%_]/g, "\\$&")}%`;
@@ -28,6 +35,7 @@ const albumColumns = {
   fallbackCoverUrl: albums.fallbackCoverUrl,
   artworkSource: albums.artworkSource,
   metadataSource: albums.metadataSource,
+  formats: albums.formatFamilies,
 };
 
 // ---------- kategori ----------
@@ -157,6 +165,11 @@ export async function listAlbums(input: ListQuery) {
     )`);
   }
   if (input.year) conditions.push(eq(albums.releaseYear, input.year));
+  if (input.format && input.format.length > 0) {
+    // Memakai GIN index `albums_format_families_gin_idx`
+    const arr = sql`ARRAY[${sql.join(input.format.map((f) => sql`${f}`), sql`, `)}]::text[]`;
+    conditions.push(sql`${albums.formatFamilies} @> ${arr}`);
+  }
 
   const where = conditions.length ? and(...conditions) : undefined;
 
@@ -244,29 +257,28 @@ export async function listAlbums(input: ListQuery) {
 }
 
 // ---------- GET /albums/:id ----------
-const isStale = (d: Date | null) => !d || Date.now() - d.getTime() > DETAIL_TTL_MS;
-
 export async function getAlbumDetail(id: string) {
   const [base] = await db
-    .select({ id: albums.id, mbid: albums.mbid, detailSyncedAt: albums.detailSyncedAt })
+    .select({ id: albums.id, mbid: albums.mbid })
     .from(albums)
     .where(eq(albums.id, id))
     .limit(1);
   if (!base) throw new AppError(404, "Album tidak ditemukan", "ALBUM_NOT_FOUND");
 
-  if (base.mbid && isStale(base.detailSyncedAt)) {
-    const mbid = base.mbid;
-    await dedupe(`mb:rg-detail:${mbid}`, async () => {
-      try {
-        await upsertAlbumDetail(await lookupReleaseGroup(mbid));
-      } catch (err) {
-        console.error("[musicbrainz] detail gagal:", err);
-      }
-    });
-  }
+  // Lazy enrichment: sinkron media, label, format, dan tracklist representatif jika basi/kosong
+  const enrichment = await enrichAlbum(id);
 
-  const [row] = await db.select(albumColumns).from(albums).where(eq(albums.id, id)).limit(1);
-  const [album] = await attachMeta([row]);
+  const [row] = await db
+    .select({
+      ...albumColumns,
+      representativeReleaseId: albums.representativeReleaseId,
+    })
+    .from(albums)
+    .where(eq(albums.id, id))
+    .limit(1);
+
+  const { representativeReleaseId, ...albumBase } = row;
+  const [album] = await attachMeta([albumBase]);
 
   // Lengkapi artwork/deskripsi dari TheAudioDB di belakang layar (di-cache).
   if (base.mbid) scheduleAlbumEnrichment(base.mbid);
@@ -280,12 +292,118 @@ export async function getAlbumDetail(id: string) {
       country: releases.country,
       barcode: releases.barcode,
       format: releases.format,
+      formatFamily: releases.formatFamily,
+      status: releases.status,
+      trackCount: releases.trackCount,
     })
     .from(releases)
     .where(eq(releases.albumId, id))
     .orderBy(sql`${releases.releaseDate} asc nulls last`, asc(releases.title));
 
-  return { ...album, releases: releaseRows };
+  const releaseIds = releaseRows.map((r) => r.id);
+  const labelRows = releaseIds.length
+    ? await db
+        .select({
+          releaseId: releaseLabels.releaseId,
+          name: releaseLabels.labelName,
+          catalogNumber: releaseLabels.catalogNumber,
+        })
+        .from(releaseLabels)
+        .where(inArray(releaseLabels.releaseId, releaseIds))
+    : [];
+
+  const labelMap = new Map<string, { name: string; catalogNumber: string | null }[]>();
+  for (const l of labelRows) {
+    const list = labelMap.get(l.releaseId) ?? [];
+    list.push({ name: l.name, catalogNumber: l.catalogNumber });
+    labelMap.set(l.releaseId, list);
+  }
+
+  const enrichedReleases = releaseRows.map((r) => ({
+    ...r,
+    countryName: countryLabel(r.country),
+    labels: labelMap.get(r.id) ?? [],
+  }));
+
+  const repRelease =
+    (representativeReleaseId
+      ? enrichedReleases.find((r) => r.id === representativeReleaseId)
+      : undefined) ?? enrichedReleases[0] ?? null;
+
+  // Muat tracklist dari release representatif
+  let tracklist: {
+    releaseId: string;
+    releaseTitle: string;
+    media: {
+      position: number;
+      format: string | null;
+      title: string | null;
+      tracks: { position: number; number: string | null; title: string; lengthMs: number | null }[];
+    }[];
+  } | null = null;
+
+  if (repRelease) {
+    const mediaRows = await db
+      .select({
+        id: releaseMedia.id,
+        position: releaseMedia.position,
+        format: releaseMedia.format,
+        title: releaseMedia.title,
+      })
+      .from(releaseMedia)
+      .where(eq(releaseMedia.releaseId, repRelease.id))
+      .orderBy(asc(releaseMedia.position));
+
+    const mediaIds = mediaRows.map((m) => m.id);
+    const trackRows = mediaIds.length
+      ? await db
+          .select({
+            releaseMediaId: tracks.releaseMediaId,
+            position: tracks.position,
+            number: tracks.number,
+            title: tracks.title,
+            lengthMs: tracks.lengthMs,
+          })
+          .from(tracks)
+          .where(inArray(tracks.releaseMediaId, mediaIds))
+          .orderBy(asc(tracks.position))
+      : [];
+
+    if (trackRows.length > 0) {
+      const trackMap = new Map<
+        string,
+        { position: number; number: string | null; title: string; lengthMs: number | null }[]
+      >();
+      for (const t of trackRows) {
+        const list = trackMap.get(t.releaseMediaId) ?? [];
+        list.push({ position: t.position, number: t.number, title: t.title, lengthMs: t.lengthMs });
+        trackMap.set(t.releaseMediaId, list);
+      }
+
+      tracklist = {
+        releaseId: repRelease.id,
+        releaseTitle: repRelease.title,
+        media: mediaRows.map((m) => ({
+          position: m.position,
+          format: m.format,
+          title: m.title,
+          tracks: trackMap.get(m.id) ?? [],
+        })),
+      };
+    }
+  }
+
+  return {
+    ...album,
+    format: repRelease?.format ?? null,
+    label: repRelease?.labels[0] ?? null,
+    tracklist,
+    enrichment: {
+      status: enrichment.status,
+      syncedAt: enrichment.syncedAt,
+    },
+    releases: enrichedReleases,
+  };
 }
 
 // ---------- GET /genres ----------

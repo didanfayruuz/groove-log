@@ -6,6 +6,7 @@ import {
 import { isUniqueViolation } from "../../lib/db-errors";
 import { AppError } from "../../middleware/error";
 import { getAlbumSummaries } from "../albums/albums.service";
+import { countryLabel } from "../albums/enrichment/enrichment.logic";
 import type {
   AddCollectionInput, CollectionQuery, UpdateCollectionInput, WishlistQuery,
 } from "./library.validators";
@@ -65,6 +66,7 @@ async function loadReleases(ids: string[]) {
       id: releases.id,
       title: releases.title,
       format: releases.format,
+      formatFamily: releases.formatFamily,
       country: releases.country,
       releaseDate: releases.releaseDate,
     })
