@@ -1,4 +1,17 @@
-import { pgTable, uuid, varchar, text, integer, timestamp, primaryKey, index, } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import {
+  pgTable,
+  uuid,
+  varchar,
+  text,
+  integer,
+  boolean,
+  timestamp,
+  primaryKey,
+  index,
+  type AnyPgColumn,
+} from "drizzle-orm/pg-core";
+import { releases } from "./releases";
 
 export const artists = pgTable("artists", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -25,6 +38,13 @@ export const albums = pgTable(
     fallbackCoverUrl: text("fallback_cover_url"),
     metadataSource: varchar("metadata_source", { length: 20 }).notNull().default("musicbrainz"),
     theAudioDbAlbumId: varchar("theaudiodb_album_id", { length: 30 }),
+    formatFamilies: text("format_families").array().notNull().default(sql`'{}'::text[]`),
+    enrichedAt: timestamp("enriched_at", { withTimezone: true }),
+    representativeReleaseId: uuid("representative_release_id").references(
+      (): AnyPgColumn => releases.id,
+      { onDelete: "set null" }
+    ),
+    enrichmentTruncated: boolean("enrichment_truncated").notNull().default(false),
     description: text("description"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
@@ -32,6 +52,7 @@ export const albums = pgTable(
   (t) => [
     index("albums_title_idx").on(t.title),
     index("albums_release_year_idx").on(t.releaseYear),
+    index("albums_format_families_gin_idx").using("gin", t.formatFamilies),
   ]
 );
 
