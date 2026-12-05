@@ -15,6 +15,13 @@
       "when": 1796280795773,
       "tag": "0001_sad_the_liberteens",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796457149265,
+      "tag": "0002_conscious_mister_sinister",
+      "breakpoints": true
     }
   ]
 }

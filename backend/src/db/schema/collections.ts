@@ -1,4 +1,4 @@
-import { pgTable, pgEnum, uuid, timestamp, unique, index } from "drizzle-orm/pg-core";
+import { pgTable, pgEnum, uuid, timestamp, varchar, unique, index } from "drizzle-orm/pg-core";
 import { users } from "./users";
 import { albums } from "./albums";
 import { releases } from "./releases";
@@ -18,10 +18,13 @@ export const collections = pgTable(
     releaseId: uuid("release_id").references(() => releases.id, { onDelete: "set null" }),
     status: collectionStatus("status").notNull(),
     addedAt: timestamp("added_at", { withTimezone: true }).notNull().defaultNow(),
+    note: varchar("note", { length: 500 }),
   },
   (t) => [
-    unique("collections_user_album_status_uq").on(t.userId, t.albumId, t.status),
-    index("collections_user_idx").on(t.userId),
+    unique("collections_user_album_release_uq")
+      .on(t.userId, t.albumId, t.releaseId)
+      .nullsNotDistinct(),
+    index("collections_user_status_idx").on(t.userId, t.status),
   ]
 );
 

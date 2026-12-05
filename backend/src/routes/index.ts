@@ -3,6 +3,7 @@ import { requireAuth, requireRole } from "../middleware/auth";
 import { authRouter } from "../modules/auth/auth.routes";
 import { albumsRouter, genresRouter } from "../modules/albums/albums.routes";
 import { reviewsRouter } from "../modules/reviews/reviews.routes";
+import { libraryRouter } from "../modules/library/library.routes";
 
 export const router = Router();
 
@@ -10,6 +11,7 @@ router.use("/auth", authRouter);
 router.use("/albums", albumsRouter);
 router.use("/genres", genresRouter);
 router.use(reviewsRouter);
+router.use(libraryRouter);
 
 // SEMENTARA, untuk tes requireRole. Hapus saat modul admin dibuat.
 router.get("/admin/ping", requireAuth, requireRole("admin", "moderator"), (req, res) => {
