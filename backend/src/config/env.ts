@@ -8,6 +8,8 @@ const schema = z.object({
   JWT_SECRET: z.string().min(16),
   CORS_ORIGIN: z.string().default("http://localhost:5173"),
   MB_USER_AGENT: z.string().min(5),
+  // Kunci publik "123" = kunci uji gratis TheAudioDB V1. Ganti jika punya kunci sendiri.
+  TADB_API_KEY: z.string().min(1).default("123"),
 });
 
 export const env = schema.parse(process.env);

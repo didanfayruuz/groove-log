@@ -14,10 +14,17 @@ export const albums = pgTable(
     mbid: uuid("mbid").notNull().unique(),
     title: varchar("title", { length: 255 }).notNull(),
     primaryType: varchar("primary_type", { length: 30 }),
+    // null = belum diklasifikasi (baris lama). [] = diklasifikasi, tanpa secondary type.
+    secondaryTypes: text("secondary_types").array(),
     firstReleaseDate: varchar("first_release_date", { length: 10 }),
     releaseYear: integer("release_year"),
     detailSyncedAt: timestamp("detail_synced_at", { withTimezone: true }),
     coverUrl: text("cover_url"),
+    artworkSource: varchar("artwork_source", { length: 30 }),
+    // URL cadangan (TheAudioDB). Dipakai frontend hanya jika coverUrl gagal dimuat.
+    fallbackCoverUrl: text("fallback_cover_url"),
+    metadataSource: varchar("metadata_source", { length: 20 }).notNull().default("musicbrainz"),
+    theAudioDbAlbumId: varchar("theaudiodb_album_id", { length: 30 }),
     description: text("description"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
@@ -39,7 +46,10 @@ export const albumArtists = pgTable(
       .references(() => artists.id, { onDelete: "cascade" }),
     position: integer("position").notNull().default(0),
   },
-  (t) => [primaryKey({ columns: [t.albumId, t.artistId] })]
+  (t) => [
+    primaryKey({ columns: [t.albumId, t.artistId] }),
+    index("album_artists_artist_idx").on(t.artistId),
+  ]
 );
 
 export const genres = pgTable("genres", {
