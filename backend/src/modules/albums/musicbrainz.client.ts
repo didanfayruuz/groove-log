@@ -22,6 +22,7 @@ export type MbReleaseGroup = {
   id: string;
   title: string;
   "primary-type"?: string | null;
+  "secondary-types"?: string[];
   "first-release-date"?: string;
   "artist-credit"?: MbArtistCredit[];
   tags?: MbTag[];
@@ -33,12 +34,30 @@ export type MbSearchResponse = {
   offset: number;
   "release-groups": MbReleaseGroup[];
 };
+export type MbArtist = {
+  id: string;
+  name: string;
+  "sort-name"?: string;
+  score?: number;
+  disambiguation?: string;
+  aliases?: { name: string }[];
+};
+export type MbArtistSearchResponse = { count: number; offset: number; artists: MbArtist[] };
+export type MbBrowseResponse = {
+  "release-group-count": number;
+  "release-group-offset": number;
+  "release-groups": MbReleaseGroup[];
+};
 
 export class MusicBrainzError extends Error {
   constructor(public status: number | null, message: string) {
     super(message);
   }
 }
+
+// 429/503 = kena batas permintaan. Dibedakan dari gangguan biasa agar UI bisa jujur.
+export const isMbRateLimited = (err: unknown) =>
+  err instanceof MusicBrainzError && (err.status === 429 || err.status === 503);
 
 // ---- antrean: satu request per 1,1 detik untuk seluruh proses ----
 let chain: Promise<unknown> = Promise.resolve();
@@ -73,7 +92,7 @@ async function mbGet<T>(path: string, params: Record<string, string | number>): 
   return schedule(async () => {
     if (env.NODE_ENV === "development") console.log("[mb]", url.pathname + url.search);
 
-    for (let attempt = 0; attempt < 2; attempt++) {
+    for (let attempt = 0; attempt < 3; attempt++) {
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
       try {
@@ -81,9 +100,14 @@ async function mbGet<T>(path: string, params: Record<string, string | number>): 
           headers: { "User-Agent": env.MB_USER_AGENT, Accept: "application/json" },
           signal: ctrl.signal,
         });
-        // 503/429 = kena throttle. Coba sekali lagi setelah jeda.
-        if ((res.status === 503 || res.status === 429) && attempt === 0) {
-          await sleep(2000);
+        // 503/429 = kena throttle. Hormati Retry-After bila ada, lalu coba lagi (maks 3 percobaan).
+        if ((res.status === 503 || res.status === 429) && attempt < 2) {
+          const retryAfter = Number(res.headers.get("retry-after"));
+          const waitMs =
+            Number.isFinite(retryAfter) && retryAfter > 0
+              ? Math.min(retryAfter, 10) * 1000
+              : 2000 * (attempt + 1);
+          await sleep(waitMs);
           continue;
         }
         if (!res.ok) throw new MusicBrainzError(res.status, `MusicBrainz ${res.status}`);
@@ -101,22 +125,53 @@ async function mbGet<T>(path: string, params: Record<string, string | number>): 
 }
 
 // ---- query Lucene ----
-const escapeLucene = (s: string) => s.replace(/([+\-&|!(){}\[\]^"~*?:\\/])/g, "\\$1");
+// Frasa dibungkus tanda kutip: hanya backslash dan kutip yang perlu di-escape di dalamnya.
+const escapePhrase = (s: string) =>
+  s.trim().replace(/\s+/g, " ").slice(0, 120).replace(/([\\"])/g, "\\$1");
 
-function buildSearchQuery(q: string) {
-  const tokens = q
-    .toLowerCase()
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 8)
-    .map(escapeLucene)
-    .join(" ");
-  return `(releasegroup:(${tokens}) OR artist:(${tokens})) AND (primarytype:album OR primarytype:ep)`;
+// Pencarian judul (fallback). Frasa utuh, bukan token lepas yang cocok ke ratusan ribu entri.
+function buildTitleQuery(q: string) {
+  return `releasegroup:"${escapePhrase(q)}" AND (primarytype:album OR primarytype:ep)`;
 }
 
 export function searchReleaseGroups(q: string, limit = 25, offset = 0) {
   return mbGet<MbSearchResponse>("release-group", {
-    query: buildSearchQuery(q),
+    query: buildTitleQuery(q),
+    limit,
+    offset,
+  });
+}
+
+// Langkah 1 alur artis-dulu: cari ENTITAS artis (nama atau alias).
+export function searchArtists(q: string, limit = 5) {
+  const phrase = escapePhrase(q);
+  return mbGet<MbArtistSearchResponse>("artist", {
+    query: `artist:"${phrase}" OR alias:"${phrase}"`,
+    limit,
+  });
+}
+
+// Hanya dipakai saat tidak ada artis yang cocok persis: cari nama yang mirip (toleran typo)
+// untuk menawarkan "Maksud kamu ...?". Tidak pernah dipakai untuk memilih artis otomatis.
+export function searchArtistsFuzzy(q: string, limit = 5) {
+  const terms = q
+    .split(/\s+/)
+    .map((t) => t.replace(/[^\p{L}\p{N}]/gu, ""))
+    .filter(Boolean)
+    .slice(0, 6)
+    .map((t) => `${t}~`)
+    .join(" ");
+  return mbGet<MbArtistSearchResponse>("artist", { query: `artist:(${terms})`, limit });
+}
+
+// Langkah 2: browse release group berdasarkan MBID artis (bukan query Lucene).
+// website-default menyingkirkan release group yang hanya berisi promo/bootleg/pseudo-release.
+export function browseArtistReleaseGroups(artistMbid: string, offset = 0, limit = 100) {
+  return mbGet<MbBrowseResponse>("release-group", {
+    artist: artistMbid,
+    type: "album|ep",
+    "release-group-status": "website-default",
+    inc: "artist-credits genres",
     limit,
     offset,
   });

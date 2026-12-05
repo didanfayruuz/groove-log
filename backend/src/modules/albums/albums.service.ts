@@ -1,75 +1,58 @@
-import { and, asc, desc, eq, gt, inArray, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sql, type SQL } from "drizzle-orm";
 import { db } from "../../db";
 import {
-  albumArtists, albumGenres, albums, artists, externalApiCache, genres, releases, reviews,
+  albumArtists, albumGenres, albums, artists, genres, releases, reviews,
 } from "../../db/schema";
 import { AppError } from "../../middleware/error";
-import { upsertAlbumDetail, upsertReleaseGroups } from "./albums.sync";
-import { lookupReleaseGroup, searchReleaseGroups } from "./musicbrainz.client";
+import { scheduleAlbumEnrichment } from "./albums.artwork";
+import { dedupe, syncCatalog, type SyncOutcome } from "./albums.discovery";
+import { deriveStatus, legacyExternal, type Category } from "./albums.logic";
+import { upsertAlbumDetail } from "./albums.sync";
+import { lookupReleaseGroup } from "./musicbrainz.client";
 import type { ListQuery } from "./albums.validators";
 
-const SEARCH_TTL_MS = 24 * 60 * 60 * 1000; // cache pencarian 24 jam
 const DETAIL_TTL_MS = 30 * 24 * 60 * 60 * 1000; // detail dianggap segar 30 hari
-
-export type ExternalStatus = "skipped" | "cached" | "fresh" | "unavailable";
-
-// Request yang sama dan bersamaan cukup memanggil MusicBrainz sekali
-const inflight = new Map<string, Promise<unknown>>();
-function dedupe<T>(key: string, fn: () => Promise<T>): Promise<T> {
-  const running = inflight.get(key) as Promise<T> | undefined;
-  if (running) return running;
-  const p = fn().finally(() => inflight.delete(key));
-  inflight.set(key, p);
-  return p;
-}
 
 const likePattern = (s: string) => `%${s.replace(/[\\%_]/g, "\\$&")}%`;
 const prefixPattern = (s: string) => `${s.replace(/[\\%_]/g, "\\$&")}%`;
-const normalize = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
 
 const albumColumns = {
   id: albums.id,
   mbid: albums.mbid,
   title: albums.title,
   primaryType: albums.primaryType,
+  secondaryTypes: albums.secondaryTypes,
   firstReleaseDate: albums.firstReleaseDate,
   releaseYear: albums.releaseYear,
   coverUrl: albums.coverUrl,
+  fallbackCoverUrl: albums.fallbackCoverUrl,
+  artworkSource: albums.artworkSource,
+  metadataSource: albums.metadataSource,
 };
 
-// ---------- sinkron pencarian ke MusicBrainz ----------
-async function syncSearch(q: string): Promise<ExternalStatus> {
-  const key = `mb:rg-search:${normalize(q)}`;
-  return dedupe(key, async () => {
-    const [hit] = await db
-      .select({ id: externalApiCache.id })
-      .from(externalApiCache)
-      .where(and(eq(externalApiCache.key, key), gt(externalApiCache.expiresAt, new Date())))
-      .limit(1);
-    if (hit) return "cached" as const;
+// ---------- kategori ----------
+// secondary_types NULL = belum diklasifikasi, jadi TIDAK dianggap album inti.
+const noSecondary = sql`(${albums.secondaryTypes} is not null and cardinality(${albums.secondaryTypes}) = 0)`;
 
-    try {
-      const res = await searchReleaseGroups(q, 25, 0);
-      const items = res["release-groups"] ?? [];
-      await upsertReleaseGroups(items);
-
-      const payload = { total: res.count, stored: items.length };
-      const expiresAt = new Date(Date.now() + SEARCH_TTL_MS);
-      await db
-        .insert(externalApiCache)
-        .values({ key, payload, expiresAt })
-        .onConflictDoUpdate({ target: externalApiCache.key, set: { payload, expiresAt } });
-      return "fresh" as const;
-    } catch (err) {
-      // MusicBrainz mati: katalog lokal tetap melayani (PRD bagian 8)
-      console.error("[musicbrainz] search gagal:", err);
-      return "unavailable" as const;
-    }
-  });
+function categoryCondition(c: Category): SQL | undefined {
+  switch (c) {
+    case "albums_eps":
+      return sql`(${noSecondary} and ${albums.primaryType} in ('Album', 'EP'))`;
+    case "albums":
+      return sql`(${noSecondary} and ${albums.primaryType} = 'Album')`;
+    case "eps":
+      return sql`(${noSecondary} and ${albums.primaryType} = 'EP')`;
+    case "live":
+      return sql`(${albums.secondaryTypes} @> ARRAY['Live']::text[])`;
+    case "compilations":
+      return sql`(${albums.secondaryTypes} @> ARRAY['Compilation']::text[])`;
+    case "all":
+      return undefined;
+  }
 }
 
 // ---------- lengkapi artis, genre, rating ----------
-async function attachMeta(rows: { id: string }[]) {
+async function attachMeta<T extends { id: string }>(rows: T[]) {
   if (rows.length === 0) return [];
   const ids = rows.map((r) => r.id);
 
@@ -132,13 +115,28 @@ async function attachMeta(rows: { id: string }[]) {
 // ---------- GET /albums ----------
 export async function listAlbums(input: ListQuery) {
   const q = input.q || undefined;
+  const hasSearch = Boolean(q && q.length >= 2) || Boolean(input.artist);
+  const invalidQuery = Boolean(q && q.length < 2 && !input.artist);
 
-  // Hanya halaman 1 yang memicu sinkron. Halaman berikutnya membaca DB lokal.
-  const external: ExternalStatus = q && q.length >= 2 && input.page === 1 ? await syncSearch(q) : "skipped";
+  // Hanya halaman 1 yang memanggil provider. Halaman berikutnya hanya membaca cache + DB lokal.
+  const sync: SyncOutcome = hasSearch
+    ? await syncCatalog({ q, artistMbid: input.artist, allowNetwork: input.page === 1 })
+    : {
+        attempted: false, mb: "skipped", tadb: "skipped", staleCache: false,
+        artist: null, candidates: [], suggestion: null,
+      };
 
   const conditions: SQL[] = [];
 
-  if (q) {
+  if (sync.artist) {
+    // Artis berhasil di-resolve: tampilkan diskografi artis itu saja (berdasarkan MBID),
+    // bukan semua judul yang kebetulan memuat nama artisnya.
+    conditions.push(sql`exists (
+      select 1 from ${albumArtists} aa
+      join ${artists} a on a.id = aa.artist_id
+      where aa.album_id = ${albums.id} and a.mbid = ${sync.artist.mbid}
+    )`);
+  } else if (q) {
     const p = likePattern(q);
     conditions.push(sql`(
       ${albums.title} ilike ${p}
@@ -149,6 +147,8 @@ export async function listAlbums(input: ListQuery) {
       )
     )`);
   }
+  const categoryCond = categoryCondition(input.category);
+  if (categoryCond) conditions.push(categoryCond);
   if (input.genre) {
     conditions.push(sql`exists (
       select 1 from ${albumGenres} ag
@@ -189,11 +189,16 @@ export async function listAlbums(input: ListQuery) {
     ];
   } else if (input.sort === "newest" || !q) {
     order = newestFirst;
+  } else if (sync.artist) {
+    // halaman diskografi artis: urut kronologis (rilis paling awal dulu)
+    order = oldestFirst;
   } else {
-    // relevance: judul persis, lalu judul diawali kata kunci, lalu terbaru
+    // relevance: judul persis, diawali kata kunci, Album sebelum EP, tanpa secondary type, lalu terbaru
     order = [
       sql`(lower(${albums.title}) = lower(${q})) desc`,
       sql`(${albums.title} ilike ${prefixPattern(q)}) desc`,
+      sql`(${albums.primaryType} = 'Album') desc`,
+      sql`(${noSecondary}) desc`,
       ...newestFirst,
     ];
   }
@@ -209,14 +214,31 @@ export async function listAlbums(input: ListQuery) {
     db.select({ total: sql<number>`count(*)::int` }).from(albums).where(where),
   ]);
 
+  const items = await attachMeta(rows);
+  const { status, message } = deriveStatus({
+    invalidQuery,
+    attempted: sync.attempted,
+    mb: sync.mb,
+    tadb: sync.tadb,
+    total,
+    staleCache: sync.staleCache,
+  });
+
   return {
-    items: await attachMeta(rows),
+    items,
     meta: {
       page: input.page,
       limit: input.limit,
       total,
       totalPages: Math.max(1, Math.ceil(total / input.limit)),
-      external,
+      category: input.category,
+      status,
+      message,
+      providers: { musicbrainz: sync.mb, theaudiodb: sync.tadb },
+      artist: sync.artist,
+      artistCandidates: sync.candidates,
+      suggestion: sync.suggestion,
+      external: legacyExternal(sync.mb, sync.attempted), // kompatibilitas lama
     },
   };
 }
@@ -245,6 +267,9 @@ export async function getAlbumDetail(id: string) {
 
   const [row] = await db.select(albumColumns).from(albums).where(eq(albums.id, id)).limit(1);
   const [album] = await attachMeta([row]);
+
+  // Lengkapi artwork/deskripsi dari TheAudioDB di belakang layar (di-cache).
+  if (base.mbid) scheduleAlbumEnrichment(base.mbid);
 
   const releaseRows = await db
     .select({

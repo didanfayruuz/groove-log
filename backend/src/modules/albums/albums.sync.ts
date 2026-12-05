@@ -25,24 +25,54 @@ function pickGenreNames(rg: MbReleaseGroup): string[] {
   return [...new Set(names)].slice(0, 3);
 }
 
-async function upsertOne(tx: Tx, rg: MbReleaseGroup): Promise<string> {
+async function upsertOne(
+  tx: Tx,
+  rg: MbReleaseGroup,
+  opts: { fallbackArtist?: { id: string; name: string } } = {}
+): Promise<string> {
   const firstReleaseDate = cleanDate(rg["first-release-date"]);
   const base = {
     title: rg.title,
     primaryType: rg["primary-type"] ?? null,
+    // Field ini hilang dari respons MB bila kosong, jadi hilang = [] (sudah diklasifikasi).
+    secondaryTypes: rg["secondary-types"] ?? [],
     firstReleaseDate,
     releaseYear: yearOf(firstReleaseDate),
     coverUrl: coverUrlFor(rg.id),
+    artworkSource: "cover-art-archive",
+    metadataSource: "musicbrainz",
   };
 
   const [album] = await tx
     .insert(albums)
     .values({ mbid: rg.id, ...base })
-    .onConflictDoUpdate({ target: albums.mbid, set: { ...base, updatedAt: new Date() } })
+    .onConflictDoUpdate({
+      target: albums.mbid,
+      // Jangan timpa nilai yang sudah ada dengan null/kosong.
+      set: {
+        title: base.title,
+        primaryType: sql`coalesce(excluded.primary_type, ${albums.primaryType})`,
+        secondaryTypes: base.secondaryTypes,
+        firstReleaseDate: sql`coalesce(excluded.first_release_date, ${albums.firstReleaseDate})`,
+        releaseYear: sql`coalesce(excluded.release_year, ${albums.releaseYear})`,
+        coverUrl: sql`coalesce(${albums.coverUrl}, excluded.cover_url)`,
+        artworkSource: sql`coalesce(${albums.artworkSource}, excluded.artwork_source)`,
+        metadataSource: sql`case when ${albums.metadataSource} = 'merged' then 'merged' else excluded.metadata_source end`,
+        updatedAt: new Date(),
+      },
+    })
     .returning({ id: albums.id });
 
-  // artis
-  const credits = (rg["artist-credit"] ?? []).filter((c) => c.artist?.id);
+  // artis. Hasil browse bisa tanpa credit: pakai artis yang sudah di-resolve.
+  let credits = (rg["artist-credit"] ?? []).filter((c) => c.artist?.id);
+  if (credits.length === 0 && opts.fallbackArtist) {
+    credits = [
+      {
+        name: opts.fallbackArtist.name,
+        artist: { id: opts.fallbackArtist.id, name: opts.fallbackArtist.name },
+      },
+    ];
+  }
   for (const [i, c] of credits.entries()) {
     const [artist] = await tx
       .insert(artists)
@@ -78,10 +108,13 @@ async function upsertOne(tx: Tx, rg: MbReleaseGroup): Promise<string> {
 }
 
 // Hasil pencarian: simpan banyak album sekaligus
-export async function upsertReleaseGroups(items: MbReleaseGroup[]) {
+export async function upsertReleaseGroups(
+  items: MbReleaseGroup[],
+  opts: { fallbackArtist?: { id: string; name: string } } = {}
+) {
   if (items.length === 0) return;
   await db.transaction(async (tx) => {
-    for (const rg of items) await upsertOne(tx, rg);
+    for (const rg of items) await upsertOne(tx, rg, opts);
   });
 }
 
