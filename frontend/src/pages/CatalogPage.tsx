@@ -12,9 +12,17 @@ import CatalogFilterBar, {
   type ViewMode,
 } from "@/features/albums/components/CatalogFilterBar";
 import { useAlbums, useGenres } from "@/features/albums/hooks/useCatalog";
-import type { AlbumListParams } from "@/types/api";
+import type { AlbumCategory, AlbumListParams, ArtistCandidate } from "@/types/api";
 
 const PAGE_LIMIT = 24;
+const VALID_CATEGORIES = new Set<AlbumCategory>([
+  "albums_eps",
+  "albums",
+  "eps",
+  "live",
+  "compilations",
+  "all",
+]);
 const VALID_SORTS = new Set<NonNullable<AlbumListParams["sort"]>>([
   "relevance",
   "newest",
@@ -40,6 +48,11 @@ export default function CatalogPage() {
   const sortParam = searchParams.get("sort") as AlbumListParams["sort"] | null;
   const sort = sortParam && VALID_SORTS.has(sortParam) ? sortParam : "relevance";
 
+  const categoryParam = searchParams.get("category") as AlbumCategory | null;
+  const category =
+    categoryParam && VALID_CATEGORIES.has(categoryParam) ? categoryParam : "albums_eps";
+  const artist = searchParams.get("artist") ?? "";
+
   const pageParam = Number(searchParams.get("page") ?? "1");
   const page = Number.isInteger(pageParam) && pageParam >= 1 ? pageParam : 1;
 
@@ -48,11 +61,13 @@ export default function CatalogPage() {
       q: q || undefined,
       genre: genre || undefined,
       year,
+      category,
+      artist: artist || undefined,
       sort,
       page,
       limit: PAGE_LIMIT,
     }),
-    [q, genre, year, sort, page]
+    [q, genre, year, category, artist, sort, page]
   );
 
   const {
@@ -73,6 +88,15 @@ export default function CatalogPage() {
         if ("q" in patch) {
           if (patch.q) next.set("q", patch.q);
           else next.delete("q");
+          // Kata kunci baru = pilihan artis lama tidak berlaku lagi
+          next.delete("artist");
+        }
+        if ("category" in patch) {
+          if (patch.category && patch.category !== "albums_eps") {
+            next.set("category", patch.category);
+          } else {
+            next.delete("category");
+          }
         }
         if ("genre" in patch) {
           if (patch.genre) next.set("genre", patch.genre);
@@ -115,8 +139,27 @@ export default function CatalogPage() {
     setSearchParams(new URLSearchParams());
   }, [setSearchParams]);
 
+  // User memilih artis tertentu dari saran/kandidat
+  const handlePickArtist = useCallback(
+    (c: ArtistCandidate, withMbid: boolean) => {
+      setSearchParams((prev) => {
+        const next = new URLSearchParams(prev);
+        next.set("q", c.name);
+        if (withMbid) next.set("artist", c.mbid);
+        else next.delete("artist");
+        next.delete("page");
+        return next;
+      });
+    },
+    [setSearchParams]
+  );
+
   const albums = data?.data ?? [];
   const meta = data?.meta;
+  const status = meta?.status;
+  const providerDown = status === "PROVIDER_UNAVAILABLE" || status === "RATE_LIMITED";
+  const candidates = meta?.artistCandidates ?? [];
+  const suggestion = meta?.suggestion;
 
   return (
     <div className="space-y-6">
@@ -143,6 +186,7 @@ export default function CatalogPage() {
         q={q}
         genre={genre}
         year={year}
+        category={category}
         sort={sort}
         viewMode={viewMode}
         genres={genres}
@@ -152,9 +196,46 @@ export default function CatalogPage() {
         onReset={handleReset}
       />
 
-      {meta?.external === "unavailable" && (
-        <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-800">
-          Sinkronisasi MusicBrainz sedang tidak tersedia. Menampilkan hasil dari katalog lokal.
+      {(status === "PARTIAL" || status === "STALE_CACHE" || status === "INVALID_QUERY") &&
+        meta?.message && (
+          <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-800">
+            {meta.message}
+          </div>
+        )}
+
+      {suggestion && !meta?.artist && (
+        <div className="rounded-lg border border-blue-200 bg-blue-50 px-4 py-2.5 text-sm text-blue-900">
+          Maksud kamu{" "}
+          <button
+            type="button"
+            onClick={() => handlePickArtist(suggestion, false)}
+            className="font-semibold underline underline-offset-2 hover:text-brand"
+          >
+            {suggestion.name}
+          </button>
+          ?
+        </div>
+      )}
+
+      {candidates.length > 1 && (
+        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-2.5 text-sm text-slate-600">
+          <span>
+            Menampilkan <span className="font-medium text-navy-900">{meta?.artist?.name}</span>.
+            Artis lain dengan nama serupa:
+          </span>
+          {candidates
+            .filter((c) => c.mbid !== meta?.artist?.mbid)
+            .map((c) => (
+              <button
+                key={c.mbid}
+                type="button"
+                onClick={() => handlePickArtist(c, true)}
+                className="rounded-full border border-gray-300 px-2.5 py-0.5 text-xs font-medium text-navy-900 transition hover:border-brand hover:text-brand"
+              >
+                {c.name}
+                {c.disambiguation ? ` (${c.disambiguation})` : ""}
+              </button>
+            ))}
         </div>
       )}
 
@@ -165,10 +246,19 @@ export default function CatalogPage() {
           message={error instanceof Error ? error.message : "Gagal memuat katalog album."}
           onRetry={() => void refetch()}
         />
+      ) : albums.length === 0 && providerDown ? (
+        // Gangguan provider BUKAN "tidak ditemukan": tampilkan sebagai error + coba lagi.
+        <ErrorState
+          message={meta?.message ?? "Katalog musik sedang tidak tersedia."}
+          onRetry={() => void refetch()}
+        />
       ) : albums.length === 0 ? (
         <EmptyState
           title="Album tidak ditemukan"
-          description="Coba ubah kata kunci pencarian atau reset filter yang aktif."
+          description={
+            meta?.message ??
+            "Coba ubah kata kunci pencarian atau reset filter yang aktif."
+          }
         />
       ) : viewMode === "grid" ? (
         <div className="grid grid-cols-2 gap-4 md:grid-cols-4">

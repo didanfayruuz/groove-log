@@ -1,11 +1,11 @@
-import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Disc3, Star } from "lucide-react";
+import { Star } from "lucide-react";
+import AlbumCover from "@/components/shared/AlbumCover";
+import AlbumTypeBadge from "@/components/shared/AlbumTypeBadge";
 import type { Album } from "@/types/api";
 
 /** Horizontal album row used when CatalogPage is in list view mode. */
 export default function AlbumListItem({ album }: { album: Album }) {
-  const [imgError, setImgError] = useState(false);
   const artistNames =
     album.artists.map((a) => a.name).join(", ") || "Unknown Artist";
 
@@ -15,25 +15,16 @@ export default function AlbumListItem({ album }: { album: Album }) {
       className="group flex items-center gap-4 rounded-xl border border-gray-200 bg-white p-3 transition hover:border-brand hover:shadow-sm"
     >
       <div className="h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-gray-100">
-        {album.coverUrl && !imgError ? (
-          <img
-            src={album.coverUrl}
-            alt={album.title}
-            loading="lazy"
-            onError={() => setImgError(true)}
-            className="h-full w-full object-cover"
-          />
-        ) : (
-          <div className="flex h-full w-full items-center justify-center text-slate-400">
-            <Disc3 size={24} />
-          </div>
-        )}
+        <AlbumCover album={album} iconSize={24} className="h-full w-full object-cover" />
       </div>
 
       <div className="min-w-0 flex-1 space-y-1">
-        <h3 className="truncate font-semibold text-navy-900 group-hover:text-brand">
-          {album.title}
-        </h3>
+        <div className="flex items-center gap-2">
+          <h3 className="truncate font-semibold text-navy-900 group-hover:text-brand">
+            {album.title}
+          </h3>
+          <AlbumTypeBadge album={album} />
+        </div>
         <p className="truncate text-sm text-slate-500">
           {artistNames}
           {album.releaseYear ? ` • ${album.releaseYear}` : ""}

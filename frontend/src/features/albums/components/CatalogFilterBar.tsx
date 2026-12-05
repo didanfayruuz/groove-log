@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { LayoutGrid, List, Search, X } from "lucide-react";
-import type { AlbumListParams, Genre } from "@/types/api";
+import type { AlbumCategory, AlbumListParams, Genre } from "@/types/api";
 
 export type ViewMode = "grid" | "list";
 
@@ -8,6 +8,7 @@ interface CatalogFilterBarProps {
   q: string;
   genre: string;
   year?: number;
+  category: AlbumCategory;
   sort: NonNullable<AlbumListParams["sort"]>;
   viewMode: ViewMode;
   genres: Genre[];
@@ -23,6 +24,15 @@ const YEAR_OPTIONS = Array.from(
   (_, i) => CURRENT_YEAR - i
 );
 
+const CATEGORY_OPTIONS: { value: AlbumCategory; label: string }[] = [
+  { value: "albums_eps", label: "Albums & EPs" },
+  { value: "albums", label: "Studio Albums" },
+  { value: "eps", label: "EPs" },
+  { value: "live", label: "Live" },
+  { value: "compilations", label: "Compilations" },
+  { value: "all", label: "Semua tipe" },
+];
+
 const SORT_OPTIONS: { value: NonNullable<AlbumListParams["sort"]>; label: string }[] = [
   { value: "relevance", label: "Sort: Relevance" },
   { value: "newest", label: "Sort: Newest" },
@@ -36,6 +46,7 @@ export default function CatalogFilterBar({
   q,
   genre,
   year,
+  category,
   sort,
   viewMode,
   genres,
@@ -63,7 +74,9 @@ export default function CatalogFilterBar({
     return () => window.clearTimeout(timer);
   }, [searchInput, q, onFilterChange]);
 
-  const hasActiveFilter = Boolean(q || genre || year || sort !== "relevance");
+  const hasActiveFilter = Boolean(
+    q || genre || year || sort !== "relevance" || category !== "albums_eps"
+  );
 
   const selectClass =
     "h-10 rounded-lg border border-gray-300 bg-white px-3 text-sm text-navy-900 outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20";
@@ -102,6 +115,19 @@ export default function CatalogFilterBar({
 
         {/* Dropdown filters & view toggle */}
         <div className="flex flex-wrap items-center gap-2">
+          <select
+            value={category}
+            onChange={(e) => onFilterChange({ category: e.target.value as AlbumCategory })}
+            aria-label="Filter by album type"
+            className={selectClass}
+          >
+            {CATEGORY_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
+
           <select
             value={genre}
             onChange={(e) => onFilterChange({ genre: e.target.value || undefined })}

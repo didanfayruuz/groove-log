@@ -9,12 +9,38 @@ export interface Pagination {
   totalPages: number;
 }
 
+export type CatalogStatus =
+  | "SUCCESS"
+  | "SUCCESS_EMPTY"
+  | "PARTIAL"
+  | "STALE_CACHE"
+  | "PROVIDER_UNAVAILABLE"
+  | "RATE_LIMITED"
+  | "INVALID_QUERY";
+
+export type AlbumCategory = "albums_eps" | "albums" | "eps" | "live" | "compilations" | "all";
+
+export interface ArtistCandidate {
+  mbid: string;
+  name: string;
+  disambiguation: string | null;
+  score: number;
+}
+
 export interface PaginationMeta {
   page: number;
   limit: number;
   total: number;
   totalPages: number;
   external?: "skipped" | "cached" | "fresh" | "unavailable";
+  // Diisi hanya oleh GET /albums
+  category?: AlbumCategory;
+  status?: CatalogStatus;
+  message?: string | null;
+  providers?: { musicbrainz: string; theaudiodb: string };
+  artist?: ArtistCandidate | null;
+  artistCandidates?: ArtistCandidate[];
+  suggestion?: ArtistCandidate | null;
 }
 
 export interface Paginated<T> {
@@ -80,6 +106,12 @@ export interface Album {
   artists: AlbumArtist[];
   releaseYear: number | null;
   coverUrl: string | null;
+  // URL cadangan (TheAudioDB), dipakai hanya jika coverUrl gagal dimuat
+  fallbackCoverUrl?: string | null;
+  artworkSource?: string | null;
+  primaryType?: string | null;
+  // null = belum diklasifikasi
+  secondaryTypes?: string[] | null;
   genres: string[];
   averageRating: number | null;
   reviewCount: number;
@@ -93,6 +125,8 @@ export interface AlbumListParams {
   q?: string;
   genre?: string;
   year?: number;
+  artist?: string; // MBID artis yang dipilih user
+  category?: AlbumCategory;
   sort?: "relevance" | "newest" | "oldest" | "rating" | "title";
   page?: number;
   limit?: number;
