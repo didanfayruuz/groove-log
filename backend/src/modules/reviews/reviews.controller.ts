@@ -41,7 +41,7 @@ export const listMine = asyncHandler(async (req, res) => {
 
 export const listForUser = asyncHandler(async (req, res) => {
   const username = usernameSchema.parse(req.params.username);
-  const q = pageQuerySchema.parse(cleanQuery(req.query));
+  const q = listQuerySchema.parse(cleanQuery(req.query));
   const { items, meta } = await service.listUserReviews(username, req.user, q);
   res.json({ data: items, meta });
 });

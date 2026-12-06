@@ -109,7 +109,6 @@ export async function createReview(userId: string, albumId: string, input: Creat
         rating: input.rating.toFixed(1),
         body: input.body ?? null,
         visibility: input.visibility,
-        // moderationStatus tidak pernah dari client. Default DB: "published".
       })
       .returning(ownColumns);
     return withNumberRating(created);
@@ -170,16 +169,22 @@ export async function listMyReviews(userId: string, q: PageQuery) {
 }
 
 // ---------- review publik milik satu user ----------
-export async function listUserReviews(username: string, viewer: AuthUser | undefined, q: PageQuery) {
+export async function listUserReviews(
+  username: string,
+  viewer: AuthUser | undefined,
+  q: ReviewListQuery
+) {
   const [owner] = await db
-    .select({ id: users.id, profileVisibility: users.profileVisibility })
+    .select({ id: users.id, profileVisibility: users.profileVisibility, status: users.status })
     .from(users)
     .where(eq(users.username, username))
     .limit(1);
-  if (!owner) throw new AppError(404, "User tidak ditemukan", "USER_NOT_FOUND");
+  const isStaff = Boolean(viewer && (viewer.role === "admin" || viewer.role === "moderator"));
+  if (!owner || (owner.status !== "active" && !isStaff)) {
+    throw new AppError(404, "User tidak ditemukan", "USER_NOT_FOUND");
+  }
 
-  const canSeePrivateProfile =
-    viewer && (viewer.id === owner.id || viewer.role === "admin" || viewer.role === "moderator");
+  const canSeePrivateProfile = Boolean(viewer && (viewer.id === owner.id || isStaff));
   if (owner.profileVisibility === "private" && !canSeePrivateProfile) {
     throw new AppError(403, "Profil ini bersifat privat", "PROFILE_PRIVATE");
   }
@@ -198,7 +203,7 @@ export async function listUserReviews(username: string, viewer: AuthUser | undef
       })
       .from(reviews)
       .where(where)
-      .orderBy(...orderFor("newest"))
+      .orderBy(...orderFor(q.sort))
       .limit(q.limit)
       .offset((q.page - 1) * q.limit),
     db.select({ total: sql<number>`count(*)::int` }).from(reviews).where(where),
