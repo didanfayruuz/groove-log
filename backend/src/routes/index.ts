@@ -6,6 +6,7 @@ import { reviewsRouter } from "../modules/reviews/reviews.routes";
 import { libraryRouter } from "../modules/library/library.routes";
 import { profileRouter } from "../modules/profile/profile.routes";
 import { adminRouter } from "../modules/admin/admin.routes";
+import { homeRouter } from "../modules/home/home.routes";
 
 export const router = Router();
 
@@ -17,3 +18,4 @@ router.use(reviewsRouter);
 router.use(libraryRouter);
 router.use(profileRouter);
 router.use("/admin", adminRouter);
+router.use("/home", homeRouter);
