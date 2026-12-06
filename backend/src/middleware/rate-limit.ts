@@ -58,3 +58,12 @@ export const avatarUploadLimiter = rateLimit({
   keyGenerator: (req) => req.user!.id, // pasang SETELAH requireAuth
   message: { error: { code: "RATE_LIMITED", message: "Terlalu banyak unggahan avatar. Coba lagi nanti." } },
 });
+
+export const adminWriteLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: env.NODE_ENV === "production" ? 60 : 2000,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  keyGenerator: (req) => req.user!.id, // per staf. Pasang SETELAH requireAuth
+  message: { error: { code: "RATE_LIMITED", message: "Terlalu banyak aksi admin. Coba lagi nanti." } },
+});
