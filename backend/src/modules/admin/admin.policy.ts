@@ -162,6 +162,7 @@ export function buildPermissions(role: UserRole) {
     canBanUsers: isAdmin,
     canChangeRoles: isAdmin,
     canHideReviews: isStaff,
+    canManageReports: isStaff,
     canManageCatalog: isAdmin,
     canViewLogs: isStaff,
   };
@@ -171,9 +172,24 @@ export function buildPermissions(role: UserRole) {
 export type LogMetadataInput =
   | { action: "user.status_change"; from: UserStatus; to: UserStatus }
   | { action: "user.role_change"; from: UserRole; to: UserRole }
-  | { action: "review.hide" | "review.restore"; reviewId: string; albumId: string; authorId: string }
+  | {
+      action: "review.hide" | "review.restore";
+      reviewId: string;
+      albumId: string;
+      authorId: string;
+      reportId?: string;
+    }
   | { action: "catalog.create"; albumId: string; title: string }
-  | { action: "catalog.update"; albumId: string; title: string; changedFields: string[] };
+  | { action: "catalog.update"; albumId: string; title: string; changedFields: string[] }
+  | {
+      action: "report.resolve";
+      reportId: string;
+      reviewId: string;
+      resolvedCount: number;
+      resolutionAction: "hide_review";
+    }
+  | { action: "report.dismiss"; reportId: string; reviewId: string }
+  | { action: "comment.hide"; commentId: string; reviewId: string; authorId: string };
 
 export function buildLogMetadata(input: LogMetadataInput): Record<string, unknown> {
   switch (input.action) {
@@ -186,6 +202,7 @@ export function buildLogMetadata(input: LogMetadataInput): Record<string, unknow
         reviewId: input.reviewId,
         albumId: input.albumId,
         authorId: input.authorId,
+        ...(input.reportId ? { reportId: input.reportId } : {}),
       };
     case "catalog.create":
       return { albumId: input.albumId, title: input.title };
@@ -194,6 +211,24 @@ export function buildLogMetadata(input: LogMetadataInput): Record<string, unknow
         albumId: input.albumId,
         title: input.title,
         changedFields: input.changedFields,
+      };
+    case "report.resolve":
+      return {
+        reportId: input.reportId,
+        reviewId: input.reviewId,
+        resolvedCount: input.resolvedCount,
+        action: input.resolutionAction,
+      };
+    case "report.dismiss":
+      return {
+        reportId: input.reportId,
+        reviewId: input.reviewId,
+      };
+    case "comment.hide":
+      return {
+        commentId: input.commentId,
+        reviewId: input.reviewId,
+        authorId: input.authorId,
       };
   }
 }

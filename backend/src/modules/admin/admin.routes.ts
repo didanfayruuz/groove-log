@@ -9,6 +9,7 @@ import {
   changeUserStatusSchema,
   createAdminAlbumSchema,
   moderateReviewSchema,
+  resolveAdminReportSchema,
   updateAdminAlbumSchema,
 } from "./admin.validators";
 
@@ -53,6 +54,15 @@ adminRouter.patch(
   ...writeGuards,
   validateBody(moderateReviewSchema),
   c.restoreReview
+);
+
+// Review Reports Queue
+adminRouter.get("/reports", c.listReports);
+adminRouter.patch(
+  "/reports/:id/resolve",
+  ...writeGuards,
+  validateBody(resolveAdminReportSchema),
+  c.resolveReport
 );
 
 // Catalog Management & Autocomplete Options

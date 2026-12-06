@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
   MODERATION_ACTIONS,
+  REPORT_REASON_CATEGORIES,
   TARGET_TYPES,
   USER_ROLES,
   USER_STATUSES,
@@ -51,6 +52,23 @@ export const adminReviewsQuerySchema = z.object({
 
 export const moderateReviewSchema = z.object({
   reason: reasonSchema,
+});
+
+// ---------- Reports ----------
+export const adminReportsQuerySchema = z.object({
+  ...pageFields,
+  status: z.enum(["open", "resolved", "dismissed", "all"]).default("open"),
+  reasonCategory: z.enum(REPORT_REASON_CATEGORIES).optional(),
+  reviewId: z.string().uuid("reviewId tidak valid").optional(),
+});
+
+export const resolveAdminReportSchema = z.object({
+  action: z.enum(["hide_review", "dismiss"]),
+  note: z
+    .string()
+    .trim()
+    .min(3, "Catatan resolusi (note) minimal 3 karakter")
+    .max(500, "Catatan resolusi (note) maksimal 500 karakter"),
 });
 
 // ---------- Catalog ----------
@@ -191,6 +209,8 @@ export type AdminUsersQuery = z.infer<typeof adminUsersQuerySchema>;
 export type ChangeUserStatusInput = z.infer<typeof changeUserStatusSchema>;
 export type ChangeUserRoleInput = z.infer<typeof changeUserRoleSchema>;
 export type AdminReviewsQuery = z.infer<typeof adminReviewsQuerySchema>;
+export type AdminReportsQuery = z.infer<typeof adminReportsQuerySchema>;
+export type ResolveAdminReportInput = z.infer<typeof resolveAdminReportSchema>;
 export type AdminAlbumsQuery = z.infer<typeof adminAlbumsQuerySchema>;
 export type AdminOptionSearchQuery = z.infer<typeof adminOptionSearchSchema>;
 export type CreateAdminAlbumInput = z.infer<typeof createAdminAlbumSchema>;
