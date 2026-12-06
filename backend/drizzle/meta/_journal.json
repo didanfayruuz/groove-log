@@ -36,6 +36,13 @@
       "when": 1796486989803,
       "tag": "0004_release_enrichment",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796529880264,
+      "tag": "0005_profile_module",
+      "breakpoints": true
     }
   ]
 }
