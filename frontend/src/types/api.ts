@@ -117,10 +117,6 @@ export interface Album {
   reviewCount: number;
 }
 
-export interface AlbumDetail extends Album {
-  releases: Release[];
-}
-
 export interface AlbumListParams {
   q?: string;
   genre?: string;
@@ -132,30 +128,46 @@ export interface AlbumListParams {
   limit?: number;
 }
 
-// ===== Review =====
-export type ReviewStatus = "visible" | "hidden";
+export interface AdminPermissions {
+  canViewStats: boolean;
+  canViewEmails: boolean;
+  canBanUsers: boolean;
+  canChangeRoles: boolean;
+  canHideReviews: boolean;
+  canManageCatalog: boolean;
+  canViewLogs: boolean;
+}
 
-export interface Review {
+export interface AdminStats {
+  users: {
+    total: number;
+    active: number;
+    suspended: number;
+    banned: number;
+    newLast7Days: number;
+    newLast30Days: number;
+  };
+  reviews: { total: number; published: number; hidden: number };
+  catalog: { albums: number; collections: number; wishlists: number };
+  moderation: { actionsLast7Days: number };
+}
+
+export type ModerationAction =
+  | "user.status_change"
+  | "user.role_change"
+  | "review.hide"
+  | "review.restore"
+  | "catalog.create"
+  | "catalog.update";
+
+export interface ModerationLogItem {
   id: string;
-  albumId: string;
-  rating: number; // kelipatan 0.5
-  content: string;
-  visibility: Visibility;
-  status: ReviewStatus;
+  action: ModerationAction;
+  targetType: "user" | "review" | "album";
+  targetId: string;
+  reason: string;
+  metadata: Record<string, unknown> | null;
   createdAt: string;
-  updatedAt: string;
-  user?: Pick<User, "id" | "username" | "displayName" | "avatarUrl">;
-  album?: Pick<Album, "id" | "title" | "artists" | "coverUrl">;
-}
-
-export interface ReviewPayload {
-  rating: number;
-  content: string;
-  visibility: Visibility;
-}
-
-export interface ReviewListParams {
-  sort?: "newest" | "oldest" | "highest" | "lowest";
-  page?: number;
-  limit?: number;
+  actor: { id: string; username: string; role: "member" | "moderator" | "admin" };
+  target: Record<string, unknown> | null;
 }
