@@ -40,3 +40,21 @@ export const libraryWriteLimiter = rateLimit({
   keyGenerator: (req) => req.user!.id, // pasang SETELAH requireAuth
   message: { error: { code: "RATE_LIMITED", message: "Terlalu banyak perubahan library. Coba lagi nanti." } },
 });
+
+export const profileWriteLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: env.NODE_ENV === "production" ? 30 : 1000,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  keyGenerator: (req) => req.user!.id, // pasang SETELAH requireAuth
+  message: { error: { code: "RATE_LIMITED", message: "Terlalu banyak perubahan profil. Coba lagi nanti." } },
+});
+
+export const avatarUploadLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: env.NODE_ENV === "production" ? 10 : 200,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  keyGenerator: (req) => req.user!.id, // pasang SETELAH requireAuth
+  message: { error: { code: "RATE_LIMITED", message: "Terlalu banyak unggahan avatar. Coba lagi nanti." } },
+});
