@@ -4,6 +4,8 @@ import type {
   AlbumListParams,
   ApiErrorCode,
   Genre,
+  HomeParams,
+  HomeResponse,
   LoginPayload,
   Paginated,
   RegisterPayload,
@@ -111,4 +113,8 @@ export const reviewsApi = {
     get<Paginated<Review>>(`/me/reviews${buildQuery(params)}`),
   byUser: (username: string, params?: ReviewListParams) =>
     get<Paginated<Review>>(`/users/${username}/reviews${buildQuery(params)}`),
+};
+
+export const homeApi = {
+  get: (params?: HomeParams) => get<HomeResponse>(`/home${buildQuery(params)}`),
 };

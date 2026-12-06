@@ -11,7 +11,7 @@
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",
     "seed": "tsx src/scripts/seed.ts",
-    "test": "tsx --test src/modules/albums/albums.logic.test.ts src/modules/albums/enrichment/enrichment.logic.test.ts src/modules/profile/profile.logic.test.ts src/modules/admin/admin.policy.test.ts",
+    "test": "tsx --test src/modules/albums/albums.logic.test.ts src/modules/albums/enrichment/enrichment.logic.test.ts src/modules/profile/profile.logic.test.ts src/modules/admin/admin.policy.test.ts src/modules/home/home.ranking.test.ts",
     "verify:catalog": "tsx src/scripts/verify-catalog.ts",
     "enrich:backfill": "tsx src/scripts/backfill-enrichment.ts"
   },
