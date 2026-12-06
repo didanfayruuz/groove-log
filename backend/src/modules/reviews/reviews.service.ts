@@ -5,6 +5,7 @@ import { isUniqueViolation } from "../../lib/db-errors";
 import { AppError } from "../../middleware/error";
 import type { AuthUser } from "../../types/express";
 import { getAlbumSummaries } from "../albums/albums.service";
+import { getReviewEngagementMap } from "../community/likes.service";
 import type {
   CreateReviewInput, PageQuery, ReviewListQuery, UpdateReviewInput,
 } from "./reviews.validators";
@@ -56,7 +57,11 @@ async function findOwned(userId: string, id: string) {
 }
 
 // ---------- publik: review sebuah album ----------
-export async function listAlbumReviews(albumId: string, q: ReviewListQuery) {
+export async function listAlbumReviews(
+  albumId: string,
+  q: ReviewListQuery,
+  viewerId?: string
+) {
   await assertAlbumExists(albumId);
   const where = and(eq(reviews.albumId, albumId), isPublic);
 
@@ -84,7 +89,26 @@ export async function listAlbumReviews(albumId: string, q: ReviewListQuery) {
     db.select({ total: sql<number>`count(*)::int` }).from(reviews).where(where),
   ]);
 
-  return { items: rows.map(withNumberRating), meta: pageMeta(q.page, q.limit, total) };
+  const engagementMap = await getReviewEngagementMap(
+    rows.map((r) => r.id),
+    viewerId
+  );
+
+  const items = rows.map((r) => {
+    const eng = engagementMap.get(r.id) ?? {
+      likeCount: 0,
+      commentCount: 0,
+      likedByMe: false,
+    };
+    return {
+      ...withNumberRating(r),
+      likeCount: eng.likeCount,
+      commentCount: eng.commentCount,
+      likedByMe: eng.likedByMe,
+    };
+  });
+
+  return { items, meta: pageMeta(q.page, q.limit, total) };
 }
 
 // ---------- review milikku untuk satu album ----------
@@ -209,7 +233,28 @@ export async function listUserReviews(
     db.select({ total: sql<number>`count(*)::int` }).from(reviews).where(where),
   ]);
 
-  const summaries = await getAlbumSummaries([...new Set(rows.map((r) => r.albumId))]);
-  const items = rows.map((r) => ({ ...withNumberRating(r), album: summaries.get(r.albumId) ?? null }));
+  const [summaries, engagementMap] = await Promise.all([
+    getAlbumSummaries([...new Set(rows.map((r) => r.albumId))]),
+    getReviewEngagementMap(
+      rows.map((r) => r.id),
+      viewer?.id
+    ),
+  ]);
+
+  const items = rows.map((r) => {
+    const eng = engagementMap.get(r.id) ?? {
+      likeCount: 0,
+      commentCount: 0,
+      likedByMe: false,
+    };
+    return {
+      ...withNumberRating(r),
+      likeCount: eng.likeCount,
+      commentCount: eng.commentCount,
+      likedByMe: eng.likedByMe,
+      album: summaries.get(r.albumId) ?? null,
+    };
+  });
+
   return { items, meta: pageMeta(q.page, q.limit, total) };
 }

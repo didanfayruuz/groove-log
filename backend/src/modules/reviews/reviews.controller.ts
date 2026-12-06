@@ -8,7 +8,7 @@ import {
 export const listForAlbum = asyncHandler(async (req, res) => {
   const albumId = uuidSchema.parse(req.params.albumId);
   const q = listQuerySchema.parse(cleanQuery(req.query));
-  const { items, meta } = await service.listAlbumReviews(albumId, q);
+  const { items, meta } = await service.listAlbumReviews(albumId, q, req.user?.id);
   res.json({ data: items, meta });
 });
 
