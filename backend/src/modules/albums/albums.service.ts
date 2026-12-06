@@ -16,6 +16,7 @@ import { AppError } from "../../middleware/error";
 import { scheduleAlbumEnrichment } from "./albums.artwork";
 import { syncCatalog, type SyncOutcome } from "./albums.discovery";
 import { deriveStatus, legacyExternal, type Category } from "./albums.logic";
+import { buildRatingBreakdown } from "./albums.rating";
 import { countryLabel } from "./enrichment/enrichment.logic";
 import { enrichAlbum } from "./enrichment/enrichment.service";
 import type { ListQuery } from "./albums.validators";
@@ -278,27 +279,47 @@ export async function getAlbumDetail(id: string) {
     .limit(1);
 
   const { representativeReleaseId, ...albumBase } = row;
-  const [album] = await attachMeta([albumBase]);
 
   // Lengkapi artwork/deskripsi dari TheAudioDB di belakang layar (di-cache).
   if (base.mbid) scheduleAlbumEnrichment(base.mbid);
 
-  const releaseRows = await db
-    .select({
-      id: releases.id,
-      mbid: releases.mbid,
-      title: releases.title,
-      releaseDate: releases.releaseDate,
-      country: releases.country,
-      barcode: releases.barcode,
-      format: releases.format,
-      formatFamily: releases.formatFamily,
-      status: releases.status,
-      trackCount: releases.trackCount,
-    })
-    .from(releases)
-    .where(eq(releases.albumId, id))
-    .orderBy(sql`${releases.releaseDate} asc nulls last`, asc(releases.title));
+  // Jalankan attachMeta, histogram ratingBreakdown (filter identik 100% dengan attachMeta),
+  // dan query daftar release secara paralel.
+  const [[album], ratingGroupRows, releaseRows] = await Promise.all([
+    attachMeta([albumBase]),
+    db
+      .select({
+        rating: reviews.rating,
+        count: sql<number>`count(*)::int`,
+      })
+      .from(reviews)
+      .where(
+        and(
+          eq(reviews.albumId, id),
+          eq(reviews.moderationStatus, "published"),
+          eq(reviews.visibility, "public")
+        )
+      )
+      .groupBy(reviews.rating),
+    db
+      .select({
+        id: releases.id,
+        mbid: releases.mbid,
+        title: releases.title,
+        releaseDate: releases.releaseDate,
+        country: releases.country,
+        barcode: releases.barcode,
+        format: releases.format,
+        formatFamily: releases.formatFamily,
+        status: releases.status,
+        trackCount: releases.trackCount,
+      })
+      .from(releases)
+      .where(eq(releases.albumId, id))
+      .orderBy(sql`${releases.releaseDate} asc nulls last`, asc(releases.title)),
+  ]);
+
+  const ratingBreakdown = buildRatingBreakdown(ratingGroupRows);
 
   const releaseIds = releaseRows.map((r) => r.id);
   const labelRows = releaseIds.length
@@ -395,6 +416,7 @@ export async function getAlbumDetail(id: string) {
 
   return {
     ...album,
+    ratingBreakdown,
     format: repRelease?.format ?? null,
     label: repRelease?.labels[0] ?? null,
     tracklist,
