@@ -22,5 +22,6 @@ export const reviews = pgTable(
     unique("reviews_user_album_uq").on(t.userId, t.albumId),
     check("reviews_rating_chk", sql`${t.rating} >= 0.5 AND ${t.rating} <= 5 AND (${t.rating} * 2) = floor(${t.rating} * 2)`),
     index("reviews_album_idx").on(t.albumId),
+    index("reviews_mod_status_created_idx").on(t.moderationStatus, t.createdAt),
   ]
 );

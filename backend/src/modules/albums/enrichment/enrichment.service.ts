@@ -74,7 +74,6 @@ async function upsertReleaseAndChildren(
     })
     .returning({ id: releases.id });
 
-  // Labels: hapus lalu sisipkan dalam transaksi agar idempoten & tidak ada duplikat
   if (mapped.labels.length > 0) {
     await tx.delete(releaseLabels).where(eq(releaseLabels.releaseId, rel.id));
     await tx
@@ -89,7 +88,6 @@ async function upsertReleaseAndChildren(
       .onConflictDoNothing();
   }
 
-  // Media (& tracks jika includeTracks=true)
   for (const m of mapped.media) {
     const [mediaRow] = await tx
       .insert(releaseMedia)
@@ -111,7 +109,6 @@ async function upsertReleaseAndChildren(
       .returning({ id: releaseMedia.id });
 
     if (includeTracks && m.tracks.length > 0) {
-      // Ganti semua track medium ini agar tidak ada track yatim saat sinkron ulang
       await tx.delete(tracks).where(eq(tracks.releaseMediaId, mediaRow.id));
       await tx.insert(tracks).values(
         m.tracks.map((t) => ({
@@ -132,7 +129,6 @@ async function upsertReleaseAndChildren(
 const excludedTrackCount = (n: number) =>
   n > 0 ? n : sql`${releaseMedia.trackCount}`;
 
-// ---------- Sinkron tracklist satu release (lazy) ----------
 export async function enrichRelease(releaseId: string): Promise<EnrichmentResult> {
   const [rel] = await db
     .select({
@@ -171,7 +167,6 @@ export async function enrichRelease(releaseId: string): Promise<EnrichmentResult
   });
 }
 
-// ---------- Sinkron media, label, format, & tracklist representatif album ----------
 export async function enrichAlbum(albumId: string): Promise<EnrichmentResult> {
   const [album] = await db
     .select({
@@ -186,6 +181,7 @@ export async function enrichAlbum(albumId: string): Promise<EnrichmentResult> {
     .limit(1);
 
   if (!album || !album.mbid) return { status: "skipped", syncedAt: null };
+  const mbid = album.mbid;
   if (!isStale(album.enrichedAt)) return { status: "complete", syncedAt: album.enrichedAt };
 
   const failKey = `enrich:fail:album:${albumId}`;
@@ -195,21 +191,19 @@ export async function enrichAlbum(albumId: string): Promise<EnrichmentResult> {
 
   return dedupe(`enrich:album:${albumId}`, async () => {
     try {
-      // 1. Pastikan daftar release dasar sudah tersinkron bila detailSyncedAt basi
       if (isStale(album.detailSyncedAt)) {
         try {
-          await upsertAlbumDetail(await lookupReleaseGroup(album.mbid));
+          await upsertAlbumDetail(await lookupReleaseGroup(mbid));
         } catch (err) {
           logFailure("lookupReleaseGroup", albumId, err);
         }
       }
 
-      // 2. Browse releases (media + labels) dengan paging terbatas
       const allMbReleases: MbReleasePayload[] = [];
       let offset = 0;
       let totalCount = 0;
       for (let page = 0; page < MAX_BROWSE_PAGES; page++) {
-        const res = await browseReleasesByReleaseGroup(album.mbid, offset, 100);
+        const res = await browseReleasesByReleaseGroup(mbid, offset, 100);
         const batch = res.releases ?? [];
         totalCount = res["release-count"] ?? batch.length;
         allMbReleases.push(...batch);
@@ -218,7 +212,6 @@ export async function enrichAlbum(albumId: string): Promise<EnrichmentResult> {
       }
       const truncated = totalCount > allMbReleases.length;
 
-      // 3. Upsert semua release + media + labels dalam satu transaksi
       await db.transaction(async (tx) => {
         for (const mbRel of allMbReleases) {
           await upsertReleaseAndChildren(tx, album.id, mbRel, false);
@@ -248,14 +241,13 @@ export async function enrichAlbum(albumId: string): Promise<EnrichmentResult> {
             enrichedAt: new Date(),
             updatedAt: new Date(),
           })
-          .where(eq(albums.id, album.id));
+          .where(eq(albums.id, albumId));
       });
 
-      // 4. Sinkron tracklist dari release representatif
       const [updated] = await db
         .select({ representativeReleaseId: albums.representativeReleaseId, enrichedAt: albums.enrichedAt })
         .from(albums)
-        .where(eq(albums.id, album.id))
+        .where(eq(albums.id, albumId))
         .limit(1);
 
       if (updated?.representativeReleaseId) {

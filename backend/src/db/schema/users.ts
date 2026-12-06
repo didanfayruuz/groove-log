@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, pgEnum, uuid, varchar, text, timestamp, check } from "drizzle-orm/pg-core";
+import { pgTable, pgEnum, uuid, varchar, text, timestamp, check, index } from "drizzle-orm/pg-core";
 
 export const userRole = pgEnum("user_role", ["member", "moderator", "admin"]);
 export const userStatus = pgEnum("user_status", ["active", "suspended", "banned"]);
@@ -25,5 +25,10 @@ export const users = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [check("users_bio_len_chk", sql`${t.bio} IS NULL OR char_length(${t.bio}) <= 200`)]
+  (t) => [
+    check("users_bio_len_chk", sql`${t.bio} IS NULL OR char_length(${t.bio}) <= 200`),
+    index("users_role_idx").on(t.role),
+    index("users_status_idx").on(t.status),
+    index("users_created_at_idx").on(t.createdAt),
+  ]
 );

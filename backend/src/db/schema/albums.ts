@@ -13,18 +13,24 @@ import {
 } from "drizzle-orm/pg-core";
 import { releases } from "./releases";
 
-export const artists = pgTable("artists", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  mbid: uuid("mbid").notNull().unique(),
-  name: varchar("name", { length: 255 }).notNull(),
-  sortName: varchar("sort_name", { length: 255 }).notNull(),
-});
+export const artists = pgTable(
+  "artists",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    // Nullable untuk artis lokal/manual yang ditambahkan lewat Admin Catalog
+    mbid: uuid("mbid").unique(),
+    name: varchar("name", { length: 255 }).notNull(),
+    sortName: varchar("sort_name", { length: 255 }).notNull(),
+  },
+  (t) => [index("artists_name_idx").on(t.name)]
+);
 
 export const albums = pgTable(
   "albums",
   {
     id: uuid("id").defaultRandom().primaryKey(),
-    mbid: uuid("mbid").notNull().unique(),
+    // Nullable untuk album manual yang ditambahkan lewat Admin Catalog tanpa MBID
+    mbid: uuid("mbid").unique(),
     title: varchar("title", { length: 255 }).notNull(),
     primaryType: varchar("primary_type", { length: 30 }),
     // null = belum diklasifikasi (baris lama). [] = diklasifikasi, tanpa secondary type.
@@ -52,6 +58,7 @@ export const albums = pgTable(
   (t) => [
     index("albums_title_idx").on(t.title),
     index("albums_release_year_idx").on(t.releaseYear),
+    index("albums_created_at_idx").on(t.createdAt),
     index("albums_format_families_gin_idx").using("gin", t.formatFamilies),
   ]
 );
