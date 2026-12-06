@@ -322,3 +322,148 @@ export interface HomeResponse {
   data: HomeData;
   meta: HomeMeta;
 }
+
+// ===== Community (P1) =====
+export interface FollowMutationResult {
+  userId: string;
+  username: string;
+  following: boolean;
+  followerCount: number;
+}
+
+export interface FollowUserItem {
+  id: string;
+  username: string;
+  displayName: string | null;
+  avatarUrl: string | null;
+  bio: string | null;
+  location: string | null;
+  followedAt: string;
+  isFollowing: boolean;
+}
+
+export interface ReviewLikeResult {
+  reviewId: string;
+  liked: boolean;
+  likeCount: number;
+}
+
+export interface ReviewComment {
+  id: string;
+  reviewId: string;
+  body: string;
+  createdAt: string;
+  updatedAt: string;
+  author: {
+    id: string;
+    username: string;
+    displayName: string | null;
+    avatarUrl: string | null;
+  };
+}
+
+export type ReportReasonCategory =
+  | "spam"
+  | "harassment"
+  | "hate_speech"
+  | "spoiler"
+  | "inappropriate"
+  | "other";
+
+export type ReportStatus = "open" | "resolved" | "dismissed";
+
+export type CommunityFeedTab = "for_you" | "following";
+export type CommunityFeedTypeFilter = "all" | "review" | "collection";
+
+export interface FeedActor {
+  id: string;
+  username: string;
+  displayName: string | null;
+  avatarUrl: string | null;
+}
+
+export type CommunityFeedItem =
+  | {
+      id: string; // "review:<uuid>"
+      type: "review";
+      activityAt: string;
+      actor: FeedActor;
+      album: Album | null;
+      review: {
+        id: string;
+        rating: number;
+        body: string | null;
+        createdAt: string;
+        updatedAt: string;
+        likeCount: number;
+        commentCount: number;
+        likedByMe: boolean;
+      };
+    }
+  | {
+      id: string; // "collection:<uuid>"
+      type: "collection_log";
+      activityAt: string;
+      actor: FeedActor;
+      album: Album | null;
+      collection: {
+        id: string;
+        status: "owned" | "listened";
+        addedAt: string;
+        release: {
+          id: string;
+          title: string;
+          format: string | null;
+          country: string | null;
+        } | null;
+      };
+    };
+
+export interface CommunityFeedResponse {
+  data: CommunityFeedItem[];
+  meta: {
+    tab: CommunityFeedTab;
+    type: CommunityFeedTypeFilter;
+    limit: number;
+    nextCursor: string | null;
+    hasMore: boolean;
+  };
+}
+
+export interface TopCuratorItem {
+  id: string;
+  username: string;
+  displayName: string | null;
+  avatarUrl: string | null;
+  bio: string | null;
+  location: string | null;
+  score: number;
+  isFollowing: boolean;
+  stats: {
+    reviewCount: number;
+    collectionCount: number;
+    followerCount: number;
+    likesReceived: number;
+  };
+}
+
+export interface AdminReportItem {
+  id: string;
+  status: ReportStatus;
+  reasonCategory: ReportReasonCategory;
+  details: string | null;
+  createdAt: string;
+  resolvedAt: string | null;
+  resolutionNote: string | null;
+  reporter: { id: string; username: string; displayName: string | null } | null;
+  resolvedBy: { id: string; username: string; role: "member" | "moderator" | "admin" } | null;
+  openReportCountForReview: number;
+  review: {
+    id: string;
+    rating: number;
+    body: string | null;
+    moderationStatus: "published" | "hidden";
+    author: { id: string; username: string; status: "active" | "suspended" | "banned" };
+    album: { id: string; title: string; coverUrl: string | null };
+  } | null;
+}

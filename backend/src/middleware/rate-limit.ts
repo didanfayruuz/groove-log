@@ -67,3 +67,25 @@ export const adminWriteLimiter = rateLimit({
   keyGenerator: (req) => req.user!.id, // per staf. Pasang SETELAH requireAuth
   message: { error: { code: "RATE_LIMITED", message: "Terlalu banyak aksi admin. Coba lagi nanti." } },
 });
+
+export const communityWriteLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: env.NODE_ENV === "production" ? 120 : 2000,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  keyGenerator: (req) => req.user!.id, // per user. Wajib dipasang SETELAH requireAuth
+  message: {
+    error: { code: "RATE_LIMITED", message: "Terlalu banyak aktivitas komunitas. Coba lagi nanti." },
+  },
+});
+
+export const reportLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: env.NODE_ENV === "production" ? 10 : 500,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  keyGenerator: (req) => req.user!.id, // per user. Wajib dipasang SETELAH requireAuth
+  message: {
+    error: { code: "RATE_LIMITED", message: "Terlalu banyak pengiriman laporan. Coba lagi nanti." },
+  },
+});

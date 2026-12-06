@@ -3,7 +3,9 @@ import { db } from "../../db";
 import {
   albums,
   collections,
+  comments,
   moderationLogs,
+  reviewReports,
   reviews,
   users,
   wishlists,
@@ -63,54 +65,86 @@ export async function listModerationLogs(q: AdminLogsQuery) {
   const albumTargetIds = [
     ...new Set(rows.filter((r) => r.targetType === "album").map((r) => r.targetId)),
   ];
+  const reportTargetIds = [
+    ...new Set(rows.filter((r) => r.targetType === "report").map((r) => r.targetId)),
+  ];
+  const commentTargetIds = [
+    ...new Set(rows.filter((r) => r.targetType === "comment").map((r) => r.targetId)),
+  ];
 
-  const [targetUsers, targetReviews, targetAlbums] = await Promise.all([
-    userTargetIds.length
-      ? db
-          .select({
-            id: users.id,
-            username: users.username,
-            displayName: users.displayName,
-            role: users.role,
-            status: users.status,
-          })
-          .from(users)
-          .where(inArray(users.id, userTargetIds))
-      : [],
-    reviewTargetIds.length
-      ? db
-          .select({
-            id: reviews.id,
-            moderationStatus: reviews.moderationStatus,
-            albumTitle: albums.title,
-            authorUsername: users.username,
-          })
-          .from(reviews)
-          .innerJoin(albums, eq(albums.id, reviews.albumId))
-          .innerJoin(users, eq(users.id, reviews.userId))
-          .where(inArray(reviews.id, reviewTargetIds))
-      : [],
-    albumTargetIds.length
-      ? db
-          .select({
-            id: albums.id,
-            title: albums.title,
-            coverUrl: albums.coverUrl,
-          })
-          .from(albums)
-          .where(inArray(albums.id, albumTargetIds))
-      : [],
-  ]);
+  const [targetUsers, targetReviews, targetAlbums, targetReports, targetComments] =
+    await Promise.all([
+      userTargetIds.length
+        ? db
+            .select({
+              id: users.id,
+              username: users.username,
+              displayName: users.displayName,
+              role: users.role,
+              status: users.status,
+            })
+            .from(users)
+            .where(inArray(users.id, userTargetIds))
+        : [],
+      reviewTargetIds.length
+        ? db
+            .select({
+              id: reviews.id,
+              moderationStatus: reviews.moderationStatus,
+              albumTitle: albums.title,
+              authorUsername: users.username,
+            })
+            .from(reviews)
+            .innerJoin(albums, eq(albums.id, reviews.albumId))
+            .innerJoin(users, eq(users.id, reviews.userId))
+            .where(inArray(reviews.id, reviewTargetIds))
+        : [],
+      albumTargetIds.length
+        ? db
+            .select({
+              id: albums.id,
+              title: albums.title,
+              coverUrl: albums.coverUrl,
+            })
+            .from(albums)
+            .where(inArray(albums.id, albumTargetIds))
+        : [],
+      reportTargetIds.length
+        ? db
+            .select({
+              id: reviewReports.id,
+              reviewId: reviewReports.reviewId,
+              reasonCategory: reviewReports.reasonCategory,
+              status: reviewReports.status,
+            })
+            .from(reviewReports)
+            .where(inArray(reviewReports.id, reportTargetIds))
+        : [],
+      commentTargetIds.length
+        ? db
+            .select({
+              id: comments.id,
+              reviewId: comments.reviewId,
+              moderationStatus: comments.moderationStatus,
+            })
+            .from(comments)
+            .where(inArray(comments.id, commentTargetIds))
+        : [],
+    ]);
 
   const userMap = new Map(targetUsers.map((u) => [u.id, u]));
   const reviewMap = new Map(targetReviews.map((r) => [r.id, r]));
   const albumMap = new Map(targetAlbums.map((a) => [a.id, a]));
+  const reportMap = new Map(targetReports.map((rp) => [rp.id, rp]));
+  const commentMap = new Map(targetComments.map((c) => [c.id, c]));
 
   const items = rows.map((row) => {
     let target: Record<string, unknown> | null = null;
     if (row.targetType === "user") target = userMap.get(row.targetId) ?? null;
     else if (row.targetType === "review") target = reviewMap.get(row.targetId) ?? null;
     else if (row.targetType === "album") target = albumMap.get(row.targetId) ?? null;
+    else if (row.targetType === "report") target = reportMap.get(row.targetId) ?? null;
+    else if (row.targetType === "comment") target = commentMap.get(row.targetId) ?? null;
 
     return { ...row, target };
   });
@@ -132,7 +166,7 @@ export async function getAdminStats() {
   const sevenDaysAgo = new Date(now - 7 * 24 * 60 * 60 * 1000);
   const thirtyDaysAgo = new Date(now - 30 * 24 * 60 * 60 * 1000);
 
-  const [[userAgg], [reviewAgg], [albumAgg], [colAgg], [wishAgg], [modAgg]] =
+  const [[userAgg], [reviewAgg], [albumAgg], [colAgg], [wishAgg], [modAgg], [reportAgg]] =
     await Promise.all([
       db
         .select({
@@ -160,6 +194,14 @@ export async function getAdminStats() {
         })
         .from(moderationLogs)
         .where(gte(moderationLogs.createdAt, sevenDaysAgo)),
+      db
+        .select({
+          total: sql<number>`count(*)::int`,
+          openReports: sql<number>`count(*) filter (where ${reviewReports.status} = 'open')::int`,
+          resolved: sql<number>`count(*) filter (where ${reviewReports.status} = 'resolved')::int`,
+          dismissed: sql<number>`count(*) filter (where ${reviewReports.status} = 'dismissed')::int`,
+        })
+        .from(reviewReports),
     ]);
 
   return {
@@ -183,6 +225,14 @@ export async function getAdminStats() {
     },
     moderation: {
       actionsLast7Days: modAgg.actionsLast7Days,
+      openReports: reportAgg.openReports,
     },
+    reports: {
+      total: reportAgg.total,
+      open: reportAgg.openReports,
+      resolved: reportAgg.resolved,
+      dismissed: reportAgg.dismissed,
+    },
+    openReports: reportAgg.openReports,
   };
 }

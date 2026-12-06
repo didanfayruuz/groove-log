@@ -6,18 +6,21 @@ import { cleanQuery } from "../../lib/query";
 import * as catalogService from "./admin.catalog.service";
 import * as logsService from "./admin.logs.service";
 import { buildPermissions } from "./admin.policy";
+import * as reportsService from "./admin.reports.service";
 import * as reviewsService from "./admin.reviews.service";
 import * as usersService from "./admin.users.service";
 import {
   adminAlbumsQuerySchema,
   adminLogsQuerySchema,
   adminOptionSearchSchema,
+  adminReportsQuerySchema,
   adminReviewsQuerySchema,
   adminUsersQuerySchema,
   changeUserRoleSchema,
   changeUserStatusSchema,
   createAdminAlbumSchema,
   moderateReviewSchema,
+  resolveAdminReportSchema,
   updateAdminAlbumSchema,
   uuidParamSchema,
 } from "./admin.validators";
@@ -92,6 +95,18 @@ export const restoreReview = asyncHandler(async (req, res) => {
   const id = uuidParamSchema.parse(req.params.id);
   const { reason } = moderateReviewSchema.parse(req.body);
   res.json({ data: await reviewsService.restoreReview(req.user!, id, reason) });
+});
+
+export const listReports = asyncHandler(async (req, res) => {
+  const q = adminReportsQuerySchema.parse(cleanQuery(req.query));
+  const { items, meta } = await reportsService.listAdminReports(q);
+  res.json({ data: items, meta });
+});
+
+export const resolveReport = asyncHandler(async (req, res) => {
+  const id = uuidParamSchema.parse(req.params.id);
+  const body = resolveAdminReportSchema.parse(req.body);
+  res.json({ data: await reportsService.resolveAdminReport(req.user!, id, body) });
 });
 
 export const listArtists = asyncHandler(async (req, res) => {

@@ -7,7 +7,7 @@ import { createReviewSchema, updateReviewSchema } from "./reviews.validators";
 
 export const reviewsRouter = Router();
 
-reviewsRouter.get("/albums/:albumId/reviews", controller.listForAlbum);
+reviewsRouter.get("/albums/:albumId/reviews", optionalAuth, controller.listForAlbum);
 reviewsRouter.get("/albums/:albumId/reviews/mine", requireAuth, controller.mine);
 reviewsRouter.post(
   "/albums/:albumId/reviews",

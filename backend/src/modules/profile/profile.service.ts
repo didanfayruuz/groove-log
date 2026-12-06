@@ -4,6 +4,7 @@ import { albumGenres, collections, genres, reviews, users, wishlists } from "../
 import { isUniqueViolation } from "../../lib/db-errors";
 import { AppError } from "../../middleware/error";
 import type { AuthUser } from "../../types/express";
+import { getProfileFollowMeta } from "../community/follows.service";
 import { listCollection } from "../library/library.service";
 import type { CollectionQuery } from "../library/library.validators";
 import {
@@ -104,17 +105,21 @@ async function buildProfilePayload(owner: OwnerRow, viewer: AuthUser | undefined
       access: "restricted" as const,
       profileVisibility: null,
       collectionVisibility: null,
+      followerCount: null,
+      followingCount: null,
+      isFollowing: false,
       stats: null,
       topGenres: null,
     };
   }
 
   const privileged = acc.isOwner || acc.isStaff;
-  const [reviewCount, collectionCount, wishlistCount, genreRows] = await Promise.all([
+  const [reviewCount, collectionCount, wishlistCount, genreRows, followMeta] = await Promise.all([
     countReviews(owner.id, !privileged),
     acc.canSeeCollection ? countCollection(owner.id) : Promise.resolve(null),
     acc.canSeeWishlist ? countWishlist(owner.id) : Promise.resolve(null),
     acc.canSeeCollection ? loadGenreRows(owner.id) : Promise.resolve(null),
+    getProfileFollowMeta(owner.id, viewer?.id),
   ]);
 
   return {
@@ -127,13 +132,15 @@ async function buildProfilePayload(owner: OwnerRow, viewer: AuthUser | undefined
     collectionVisibility: acc.canSeeVisibilityFlags ? owner.collectionVisibility : null,
     // status hanya muncul untuk staf (moderasi)
     ...(acc.isStaff ? { status: owner.status } : {}),
+    followerCount: followMeta.followerCount,
+    followingCount: followMeta.followingCount,
+    isFollowing: followMeta.isFollowing,
     stats: {
       reviews: reviewCount,
       collection: collectionCount,
       wishlist: wishlistCount,
-      // Tabel follows belum ada (modul Community). null = frontend menyembunyikan angkanya.
-      followers: null,
-      following: null,
+      followers: followMeta.followerCount,
+      following: followMeta.followingCount,
     },
     topGenres: genreRows ? buildTopGenres(genreRows) : null,
   };
