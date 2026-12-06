@@ -3,6 +3,11 @@ import type {
   AlbumDetail,
   AlbumListParams,
   ApiErrorCode,
+  CommunityFeedResponse,
+  CommunityFeedTab,
+  CommunityFeedTypeFilter,
+  FollowMutationResult,
+  FollowUserItem,
   Genre,
   HomeParams,
   HomeResponse,
@@ -10,9 +15,14 @@ import type {
   OwnReview,
   Paginated,
   RegisterPayload,
+  ReportReasonCategory,
+  ReportStatus,
   Review,
+  ReviewComment,
+  ReviewLikeResult,
   ReviewListParams,
   ReviewPayload,
+  TopCuratorItem,
   User,
 } from "../types/api";
 
@@ -120,4 +130,40 @@ export const reviewsApi = {
 
 export const homeApi = {
   get: (params?: HomeParams) => get<HomeResponse>(`/home${buildQuery(params)}`),
+};
+
+export const communityApi = {
+  follow: async (username: string) =>
+    (await post<{ data: FollowMutationResult }>(`/users/${encodeURIComponent(username)}/follow`)).data,
+  unfollow: async (username: string) =>
+    (await del<{ data: FollowMutationResult }>(`/users/${encodeURIComponent(username)}/follow`)).data,
+  followers: (username: string, params?: { page?: number; limit?: number }) =>
+    get<Paginated<FollowUserItem>>(`/users/${encodeURIComponent(username)}/followers${buildQuery(params)}`),
+  following: (username: string, params?: { page?: number; limit?: number }) =>
+    get<Paginated<FollowUserItem>>(`/users/${encodeURIComponent(username)}/following${buildQuery(params)}`),
+
+  likeReview: async (reviewId: string) =>
+    (await post<{ data: ReviewLikeResult }>(`/reviews/${reviewId}/like`)).data,
+  unlikeReview: async (reviewId: string) =>
+    (await del<{ data: ReviewLikeResult }>(`/reviews/${reviewId}/like`)).data,
+
+  listComments: (reviewId: string, params?: { page?: number; limit?: number }) =>
+    get<Paginated<ReviewComment>>(`/reviews/${reviewId}/comments${buildQuery(params)}`),
+  createComment: async (reviewId: string, body: string) =>
+    (await post<{ data: ReviewComment }>(`/reviews/${reviewId}/comments`, { body })).data,
+  deleteComment: (commentId: string) =>
+    del<{ data: { deleted: boolean } }>(`/comments/${commentId}`),
+
+  reportReview: (reviewId: string, payload: { reasonCategory: ReportReasonCategory; details?: string }) =>
+    post<{ data: { id: string; status: ReportStatus } }>(`/reviews/${reviewId}/report`, payload),
+
+  feed: (params?: {
+    tab?: CommunityFeedTab;
+    type?: CommunityFeedTypeFilter;
+    limit?: number;
+    cursor?: string;
+  }) => get<CommunityFeedResponse>(`/community/feed${buildQuery(params)}`),
+
+  topCurators: async (limit = 6) =>
+    (await get<{ data: TopCuratorItem[] }>(`/community/top-curators${buildQuery({ limit })}`)).data,
 };
