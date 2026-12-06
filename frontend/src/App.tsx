@@ -6,6 +6,7 @@ import AdminRoute from "@/components/auth/AdminRoute";
 import CatalogPage from "@/pages/CatalogPage";
 import LoginPage from "@/pages/LoginPage";
 import RegisterPage from "@/pages/RegisterPage";
+import ExplorePage from "@/pages/ExplorePage";
 
 const Placeholder = ({ name }: { name: string }) => (
   <h1 className="text-2xl font-bold">{name}</h1>
@@ -21,7 +22,7 @@ export default function App() {
 
         <Route element={<Layout />}>
           {/* Publik */}
-          <Route path="/" element={<Placeholder name="Explore" />} />
+          <Route path="/" element={<ExplorePage />} />
           <Route path="/catalog" element={<CatalogPage />} />
           <Route path="/albums/:id" element={<Placeholder name="Album Detail" />} />
           <Route path="/community" element={<Placeholder name="Community" />} />
