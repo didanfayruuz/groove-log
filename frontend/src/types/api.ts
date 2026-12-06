@@ -87,12 +87,25 @@ export interface Genre {
   albumCount?: number;
 }
 
+export interface ReleaseLabel {
+  name: string;
+  catalogNumber: string | null;
+}
+
 export interface Release {
   id: string;
+  mbid?: string;
   title?: string;
   country: string | null;
-  date: string | null;
+  countryName?: string | null;
+  date?: string | null;
+  releaseDate?: string | null;
+  barcode?: string | null;
   format: string | null;
+  formatFamily?: string | null;
+  status?: string | null;
+  trackCount?: number | null;
+  labels?: ReleaseLabel[];
 }
 
 export interface AlbumArtist {
@@ -121,10 +134,34 @@ export interface Album {
   reviewCount: number;
 }
 
+export interface RatingBreakdownItem {
+  rating: number; // 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5
+  count: number;
+}
+
+export interface AlbumTracklist {
+  releaseId: string;
+  releaseTitle: string;
+  media: {
+    position: number;
+    format: string | null;
+    title: string | null;
+    tracks: {
+      position: number;
+      number: string | null;
+      title: string;
+      lengthMs: number | null;
+    }[];
+  }[];
+}
+
 export interface AlbumDetail extends Album {
   description?: string | null;
+  format?: string | null;
+  label?: ReleaseLabel | null;
+  ratingBreakdown: RatingBreakdownItem[];
   releases: Release[];
-  tracklist?: unknown;
+  tracklist?: AlbumTracklist | null;
   enrichment?: {
     status: string;
     syncedAt: string | null;
@@ -137,6 +174,7 @@ export interface AlbumListParams {
   year?: number;
   artist?: string; // MBID artis yang dipilih user
   category?: AlbumCategory;
+  format?: string;
   sort?: "relevance" | "newest" | "oldest" | "rating" | "title";
   page?: number;
   limit?: number;
@@ -147,28 +185,38 @@ export type ReviewStatus = "published" | "visible" | "hidden";
 
 export interface Review {
   id: string;
-  albumId: string;
+  albumId?: string;
   rating: number; // kelipatan 0.5
-  body?: string | null;
-  content?: string;
-  visibility: Visibility;
+  body: string | null;
+  visibility?: Visibility;
   moderationStatus?: "published" | "hidden";
   status?: ReviewStatus;
   createdAt: string;
   updatedAt: string;
+  author?: Pick<User, "id" | "username" | "displayName" | "avatarUrl">;
   user?: Pick<User, "id" | "username" | "displayName" | "avatarUrl">;
   album?: Pick<Album, "id" | "title" | "artists" | "coverUrl"> | null;
+}
+
+export interface OwnReview {
+  id: string;
+  albumId: string;
+  rating: number;
+  body: string | null;
+  visibility: Visibility;
+  moderationStatus: "published" | "hidden";
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface ReviewPayload {
   rating: number;
   body?: string | null;
-  content?: string;
   visibility?: Visibility;
 }
 
 export interface ReviewListParams {
-  sort?: "newest" | "oldest" | "highest" | "lowest";
+  sort?: "newest" | "highest" | "lowest";
   page?: number;
   limit?: number;
 }

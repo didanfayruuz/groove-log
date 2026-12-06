@@ -7,6 +7,7 @@ import type {
   HomeParams,
   HomeResponse,
   LoginPayload,
+  OwnReview,
   Paginated,
   RegisterPayload,
   Review,
@@ -93,7 +94,8 @@ export const authApi = {
 export const albumsApi = {
   list: (params?: AlbumListParams) =>
     get<Paginated<Album>>(`/albums${buildQuery(params)}`),
-  detail: (id: string) => get<AlbumDetail>(`/albums/${id}`),
+  detail: async (id: string) =>
+    (await get<{ data: AlbumDetail }>(`/albums/${id}`)).data,
 };
 
 export const genresApi = {
@@ -103,12 +105,13 @@ export const genresApi = {
 export const reviewsApi = {
   listByAlbum: (albumId: string, params?: ReviewListParams) =>
     get<Paginated<Review>>(`/albums/${albumId}/reviews${buildQuery(params)}`),
-  mine: (albumId: string) => get<Review>(`/albums/${albumId}/reviews/mine`),
-  create: (albumId: string, p: ReviewPayload) =>
-    post<Review>(`/albums/${albumId}/reviews`, p),
-  update: (id: string, p: Partial<ReviewPayload>) =>
-    patch<Review>(`/reviews/${id}`, p),
-  remove: (id: string) => del<void>(`/reviews/${id}`),
+  mine: async (albumId: string) =>
+    (await get<{ data: OwnReview | null }>(`/albums/${albumId}/reviews/mine`)).data,
+  create: async (albumId: string, p: ReviewPayload) =>
+    (await post<{ data: OwnReview }>(`/albums/${albumId}/reviews`, p)).data,
+  update: async (id: string, p: Partial<ReviewPayload>) =>
+    (await patch<{ data: OwnReview }>(`/reviews/${id}`, p)).data,
+  remove: (id: string) => del<{ data: { deleted: boolean } }>(`/reviews/${id}`),
   myReviews: (params?: ReviewListParams) =>
     get<Paginated<Review>>(`/me/reviews${buildQuery(params)}`),
   byUser: (username: string, params?: ReviewListParams) =>
