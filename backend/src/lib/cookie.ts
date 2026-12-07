@@ -1,21 +1,12 @@
-import type { CookieOptions } from "express";
-import { env } from "../config/env";
+import { resolveCookieOptions } from "../config/deploy.helpers";
+import { env, isProd } from "../config/env";
 
 export const AUTH_COOKIE = "token";
 
-const isProd = env.NODE_ENV === "production";
+const resolved = resolveCookieOptions({
+  isProd,
+  sameSiteOverride: env.COOKIE_SAME_SITE,
+});
 
-export const authCookieOptions: CookieOptions = {
-  httpOnly: true,
-  sameSite: "lax",
-  secure: isProd,
-  path: "/",
-  maxAge: 7 * 24 * 60 * 60 * 1000,
-};
-
-export const clearCookieOptions: CookieOptions = {
-  httpOnly: true,
-  sameSite: "lax",
-  secure: isProd,
-  path: "/",
-};
+export const authCookieOptions = resolved.authCookieOptions;
+export const clearCookieOptions = resolved.clearCookieOptions;
