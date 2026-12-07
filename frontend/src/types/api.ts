@@ -52,6 +52,7 @@ export type ApiErrorCode =
   | "REVIEW_EXISTS"
   | "REVIEW_HIDDEN"
   | "PROFILE_PRIVATE"
+  | "COLLECTION_PRIVATE"
   | "UNAUTHORIZED"
   | "FORBIDDEN"
   | "NOT_FOUND"
@@ -193,6 +194,9 @@ export interface Review {
   status?: ReviewStatus;
   createdAt: string;
   updatedAt: string;
+  likeCount?: number;
+  commentCount?: number;
+  likedByMe?: boolean;
   author?: Pick<User, "id" | "username" | "displayName" | "avatarUrl">;
   user?: Pick<User, "id" | "username" | "displayName" | "avatarUrl">;
   album?: Pick<Album, "id" | "title" | "artists" | "coverUrl"> | null;
@@ -228,6 +232,7 @@ export interface AdminPermissions {
   canBanUsers: boolean;
   canChangeRoles: boolean;
   canHideReviews: boolean;
+  canManageReports?: boolean;
   canManageCatalog: boolean;
   canViewLogs: boolean;
 }
@@ -243,7 +248,9 @@ export interface AdminStats {
   };
   reviews: { total: number; published: number; hidden: number };
   catalog: { albums: number; collections: number; wishlists: number };
-  moderation: { actionsLast7Days: number };
+  moderation: { actionsLast7Days: number; openReports?: number };
+  reports?: { total: number; open: number; resolved: number; dismissed: number };
+  openReports?: number;
 }
 
 export type ModerationAction =
@@ -252,12 +259,15 @@ export type ModerationAction =
   | "review.hide"
   | "review.restore"
   | "catalog.create"
-  | "catalog.update";
+  | "catalog.update"
+  | "report.resolve"
+  | "report.dismiss"
+  | "comment.hide";
 
 export interface ModerationLogItem {
   id: string;
   action: ModerationAction;
-  targetType: "user" | "review" | "album";
+  targetType: "user" | "review" | "album" | "report" | "comment";
   targetId: string;
   reason: string;
   metadata: Record<string, unknown> | null;
@@ -466,4 +476,49 @@ export interface AdminReportItem {
     author: { id: string; username: string; status: "active" | "suspended" | "banned" };
     album: { id: string; title: string; coverUrl: string | null };
   } | null;
+}
+
+// ===== Profile & Avatar =====
+export interface TopGenreItem {
+  name: string;
+  count: number;
+  percent: number;
+}
+
+export interface UserProfileStats {
+  reviews: number;
+  collection: number | null;
+  wishlist: number | null;
+  followers: number | null;
+  following: number | null;
+}
+
+export interface UserProfile {
+  id: string;
+  username: string;
+  displayName: string | null;
+  avatarUrl: string | null;
+  joinedAt: string;
+  bio: string | null;
+  location: string | null;
+  isOwner: boolean;
+  access: "full" | "restricted";
+  profileVisibility: Visibility | null;
+  collectionVisibility: Visibility | null;
+  status?: "active" | "suspended" | "banned";
+  followerCount: number | null;
+  followingCount: number | null;
+  isFollowing: boolean;
+  stats: UserProfileStats | null;
+  topGenres: TopGenreItem[] | null;
+}
+
+export interface UpdateProfilePayload {
+  displayName?: string;
+  username?: string;
+  bio?: string | null;
+  location?: string | null;
+  avatarUrl?: string | null;
+  profileVisibility?: Visibility;
+  collectionVisibility?: Visibility;
 }

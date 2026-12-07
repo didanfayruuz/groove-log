@@ -23,7 +23,9 @@ import type {
   ReviewListParams,
   ReviewPayload,
   TopCuratorItem,
+  UpdateProfilePayload,
   User,
+  UserProfile,
 } from "../types/api";
 
 const BASE_URL = import.meta.env.VITE_API_URL;
@@ -166,4 +168,11 @@ export const communityApi = {
 
   topCurators: async (limit = 6) =>
     (await get<{ data: TopCuratorItem[] }>(`/community/top-curators${buildQuery({ limit })}`)).data,
+};
+
+export const profileApi = {
+  getByUsername: async (username: string) =>
+    (await get<{ data: UserProfile }>(`/users/${encodeURIComponent(username)}`)).data,
+  updateMe: async (payload: UpdateProfilePayload) =>
+    (await patch<{ data: UserProfile }>("/me/profile", payload)).data,
 };
