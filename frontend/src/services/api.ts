@@ -27,7 +27,14 @@ import type {
   User,
   UserProfile,
   UserCollectionItem,
-  WishlistItem,
+  AddCollectionPayload, 
+  AlbumLibraryStatus, 
+  CollectionItem, 
+  CollectionListParams, 
+  CollectionListResponse, 
+  UpdateCollectionPayload, 
+  WishlistItem, 
+  WishlistListParams
 } from "../types/api";
 
 const BASE_URL = import.meta.env.VITE_API_URL;
@@ -183,4 +190,25 @@ export const profileApi = {
     ),
   getMyWishlist: (params?: { page?: number; limit?: number }) =>
     get<Paginated<WishlistItem>>(`/me/wishlist${buildQuery(params)}`),
+};
+
+export const libraryApi = {
+  listCollection: (params?: CollectionListParams) =>
+    get<CollectionListResponse>(`/me/collection${buildQuery(params)}`),
+  addCollection: async (payload: AddCollectionPayload) =>
+    (await post<{ data: CollectionItem }>("/me/collection", payload)).data,
+  updateCollection: async (id: string, payload: UpdateCollectionPayload) =>
+    (await patch<{ data: CollectionItem }>(`/me/collection/${id}`, payload)).data,
+  removeCollection: (id: string) =>
+    del<{ data: { deleted: boolean } }>(`/me/collection/${id}`),
+
+  listWishlist: (params?: WishlistListParams) =>
+    get<Paginated<WishlistItem>>(`/me/wishlist${buildQuery(params)}`),
+  addWishlist: async (albumId: string) =>
+    (await post<{ data: WishlistItem }>("/me/wishlist", { albumId })).data,
+  removeWishlist: (id: string) =>
+    del<{ data: { deleted: boolean } }>(`/me/wishlist/${id}`),
+
+  albumStatus: async (albumId: string) =>
+    (await get<{ data: AlbumLibraryStatus }>(`/albums/${albumId}/my-library`)).data,
 };
