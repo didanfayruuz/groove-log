@@ -6,6 +6,21 @@ import { useAuth } from "@/context/AuthContext";
 import AuthLayout from "@/features/auth/components/AuthLayout";
 import { ApiError } from "@/services/api";
 
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function getApiErrorMessage(err: unknown, fallback: string): string {
+  if (err instanceof ApiError) {
+    if (Array.isArray(err.details) && err.details.length > 0) {
+      const firstDetail = err.details[0] as { message?: unknown } | undefined;
+      if (typeof firstDetail?.message === "string" && firstDetail.message.trim()) {
+        return firstDetail.message;
+      }
+    }
+    return err.message;
+  }
+  return fallback;
+}
+
 export default function RegisterPage() {
   const { register } = useAuth();
   const navigate = useNavigate();
@@ -39,8 +54,16 @@ export default function RegisterPage() {
       setError("Email wajib diisi.");
       return;
     }
+    if (!EMAIL_REGEX.test(normalizedEmail)) {
+      setError("Format email tidak valid.");
+      return;
+    }
     if (password.length < 8) {
       setError("Password minimal 8 karakter.");
+      return;
+    }
+    if (password.length > 72) {
+      setError("Password maksimal 72 karakter.");
       return;
     }
     if (password !== confirmPassword) {
@@ -62,11 +85,7 @@ export default function RegisterPage() {
       toast.success("Akun berhasil dibuat!");
       navigate("/", { replace: true });
     } catch (err) {
-      if (err instanceof ApiError) {
-        setError(err.message);
-      } else {
-        setError("Terjadi kesalahan saat mendaftar. Coba lagi.");
-      }
+      setError(getApiErrorMessage(err, "Terjadi kesalahan saat mendaftar. Coba lagi."));
     } finally {
       setIsSubmitting(false);
     }
@@ -129,6 +148,7 @@ export default function RegisterPage() {
               id="register-password"
               type={showPassword ? "text" : "password"}
               autoComplete="new-password"
+              maxLength={72}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="At least 8 characters"
@@ -157,6 +177,7 @@ export default function RegisterPage() {
               id="register-confirm"
               type={showConfirmPassword ? "text" : "password"}
               autoComplete="new-password"
+              maxLength={72}
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               placeholder="Repeat your password"
