@@ -536,8 +536,80 @@ export interface UserCollectionItem {
   } | null;
 }
 
+// ===== My Library (Collection & Wishlist) =====
+export type CollectionStatus = "owned" | "listened";
+
+export interface CollectionCounts {
+  all: number;
+  owned: number;
+  listened: number;
+}
+
+export interface CollectionRelease {
+  id: string;
+  title: string;
+  format: string | null;
+  country: string | null;
+  year?: number | null;
+  date?: string | null;
+}
+
+export interface CollectionItem {
+  id: string;
+  albumId?: string;
+  status: CollectionStatus;
+  note: string | null;
+  myRating?: number | null;
+  addedAt: string;
+  updatedAt?: string;
+  album: Album;
+  release: CollectionRelease | null;
+}
+
+export interface CollectionListResponse {
+  data: CollectionItem[];
+  meta: PaginationMeta & {
+    counts?: CollectionCounts;
+  };
+}
+
+export interface CollectionListParams {
+  status?: CollectionStatus;
+  q?: string;
+  sort?: "recent" | "title";
+  page?: number;
+  limit?: number;
+}
+
+export interface AddCollectionPayload {
+  albumId: string;
+  status: CollectionStatus;
+  releaseId?: string | null;
+  note?: string | null;
+}
+
+export interface UpdateCollectionPayload {
+  status?: CollectionStatus;
+  releaseId?: string | null;
+  note?: string | null;
+}
+
 export interface WishlistItem {
   id: string;
   addedAt: string;
   album: Album;
+}
+
+export interface WishlistListParams {
+  q?: string;
+  sort?: "recent" | "title";
+  page?: number;
+  limit?: number;
+}
+
+export interface AlbumLibraryStatus {
+  inCollection: boolean;
+  collectionItem: CollectionItem | null;
+  inWishlist: boolean;
+  wishlistItemId: string | null;
 }
