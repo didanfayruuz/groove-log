@@ -11,12 +11,15 @@ export const moderationLogs = pgTable(
     targetType: varchar("target_type", { length: 50 }).notNull(),
     targetId: uuid("target_id").notNull(),
     action: varchar("action", { length: 50 }).notNull(),
-    reason: text("reason"),
+    reason: text("reason").notNull(),
+    metadata: jsonb("metadata").$type<Record<string, unknown> | null>(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
-    index("moderation_logs_target_idx").on(t.targetType, t.targetId),
-    index("moderation_logs_admin_idx").on(t.adminId),
+    index("moderation_logs_target_idx").on(t.targetType, t.targetId, t.createdAt),
+    index("moderation_logs_admin_idx").on(t.adminId, t.createdAt),
+    index("moderation_logs_created_at_idx").on(t.createdAt),
+    index("moderation_logs_action_idx").on(t.action),
   ]
 );
 

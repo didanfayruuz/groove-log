@@ -1,5 +1,5 @@
 {
-  "id": "be6015e2-924f-4bc7-be65-f025a8efad64",
+  "id": "1f3f1b97-a48d-4876-8d72-a02763e2dd2b",
   "prevId": "21e09d18-4c3c-4b53-9fea-2f38f01fd7f5",
   "version": "7",
   "dialect": "postgresql",
@@ -273,13 +273,25 @@
         },
         "primary_type": {
           "name": "primary_type",
-          "type": "varchar(50)",
+          "type": "varchar(30)",
           "primaryKey": false,
           "notNull": false
         },
         "first_release_date": {
           "name": "first_release_date",
-          "type": "varchar(20)",
+          "type": "varchar(10)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "release_year": {
+          "name": "release_year",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "detail_synced_at": {
+          "name": "detail_synced_at",
+          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
         },
@@ -310,7 +322,38 @@
           "default": "now()"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "albums_title_idx": {
+          "name": "albums_title_idx",
+          "columns": [
+            {
+              "expression": "title",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "albums_release_year_idx": {
+          "name": "albums_release_year_idx",
+          "columns": [
+            {
+              "expression": "release_year",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
@@ -573,7 +616,7 @@
         },
         "release_date": {
           "name": "release_date",
-          "type": "varchar(20)",
+          "type": "varchar(10)",
           "primaryKey": false,
           "notNull": false
         },
@@ -591,8 +634,7 @@
         },
         "format": {
           "name": "format",
-          "type": "release_format",
-          "typeSchema": "public",
+          "type": "varchar(50)",
           "primaryKey": false,
           "notNull": false
         }
@@ -880,11 +922,11 @@
       "uniqueConstraints": {
         "collections_user_album_status_uq": {
           "name": "collections_user_album_status_uq",
-          "nullsNotDistinct": true,
+          "nullsNotDistinct": false,
           "columns": [
             "user_id",
             "album_id",
-            "release_id"
+            "status"
           ]
         }
       },

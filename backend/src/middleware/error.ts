@@ -3,53 +3,53 @@ import { ZodError } from "zod";
 
 export class AppError extends Error {
   constructor(
-    public readonly statusCode: number,
-    public readonly code: string,
+    public status: number,
     message: string,
-    public readonly details?: unknown,
+    public code: string = "ERROR",
+    public details?: unknown
   ) {
     super(message);
-    this.name = "AppError";
   }
 }
 
-export const notFound: RequestHandler = (_req, res) => {
-  res.status(404).json({
-    error: {
-      code: "NOT_FOUND",
-      message: "Route not found",
-    },
-  });
+export const notFound: RequestHandler = (_req, _res, next) => {
+  next(new AppError(404, "Route not found", "NOT_FOUND"));
 };
 
 export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
-  if (err instanceof AppError) {
-    res.status(err.statusCode).json({
-      error: {
-        code: err.code,
-        message: err.message,
-        ...(err.details !== undefined ? { details: err.details } : {}),
-      },
-    });
-    return;
-  }
-
   if (err instanceof ZodError) {
-    res.status(400).json({
+    return res.status(422).json({
       error: {
         code: "VALIDATION_ERROR",
-        message: "Validation failed",
-        details: err.issues,
+        message: "Data tidak valid",
+        details: err.issues.map((i) => ({
+          field: i.path.join("."),
+          message: i.message,
+        })),
       },
     });
-    return;
+  }
+
+  if (err instanceof AppError) {
+    return res.status(err.status).json({
+      error: { code: err.code, message: err.message, details: err.details },
+    });
+  }
+
+  if (err?.type === "entity.too.large") {
+    return res.status(413).json({
+      error: { code: "PAYLOAD_TOO_LARGE", message: "Ukuran file melebihi batas maksimal (2 MB)" },
+    });
+  }
+
+  if (err?.type === "entity.parse.failed") {
+    return res.status(400).json({
+      error: { code: "INVALID_JSON", message: "Body bukan JSON valid" },
+    });
   }
 
   console.error(err);
-  res.status(500).json({
-    error: {
-      code: "INTERNAL_ERROR",
-      message: "Internal server error",
-    },
+  return res.status(500).json({
+    error: { code: "INTERNAL_ERROR", message: "Terjadi kesalahan pada server" },
   });
 };

@@ -12,8 +12,50 @@
     {
       "idx": 1,
       "version": "7",
-      "when": 1796184603243,
-      "tag": "0001_bouncy_master_mold",
+      "when": 1796280795773,
+      "tag": "0001_sad_the_liberteens",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796457149265,
+      "tag": "0002_conscious_mister_sinister",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796476302833,
+      "tag": "0003_catalog_provider_fields",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796486989803,
+      "tag": "0004_release_enrichment",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796529880264,
+      "tag": "0005_profile_module",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796534932003,
+      "tag": "0006_admin_module",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796566333863,
+      "tag": "0007_parallel_warpath",
       "breakpoints": true
     }
   ]

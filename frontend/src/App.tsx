@@ -1,21 +1,46 @@
-import { Button } from "@/components/ui/button"
+import { Routes, Route } from "react-router-dom";
+import { Toaster } from "@/components/ui/sonner";
+import Layout from "@/components/layout/Layout";
+import ProtectedRoute from "@/components/auth/ProtectedRoute";
+import AdminRoute from "@/components/auth/AdminRoute";
+import CatalogPage from "@/pages/CatalogPage";
+import LoginPage from "@/pages/LoginPage";
+import RegisterPage from "@/pages/RegisterPage";
+import ExplorePage from "@/pages/ExplorePage";
 
-function App() {
+const Placeholder = ({ name }: { name: string }) => (
+  <h1 className="text-2xl font-bold">{name}</h1>
+);
+
+export default function App() {
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-background">
-      <h1 className="text-4xl font-bold">
-        GrooveLog
-      </h1>
+    <>
+      <Routes>
+        {/* Auth (full-screen split layout tanpa Navbar/Footer) */}
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
 
-      <p className="text-muted-foreground">
-        Discover. Listen. Review. Collect.
-      </p>
+        <Route element={<Layout />}>
+          {/* Publik */}
+          <Route path="/" element={<ExplorePage />} />
+          <Route path="/catalog" element={<CatalogPage />} />
+          <Route path="/albums/:id" element={<Placeholder name="Album Detail" />} />
+          <Route path="/community" element={<Placeholder name="Community" />} />
+          <Route path="/users/:username" element={<Placeholder name="Public Profile" />} />
 
-      <Button>
-        Explore Albums
-      </Button>
-    </div>
-  )
+          {/* Harus login */}
+          <Route element={<ProtectedRoute />}>
+            <Route path="/library" element={<Placeholder name="My Library" />} />
+            <Route path="/profile" element={<Placeholder name="My Profile" />} />
+          </Route>
+
+          {/* Admin / moderator */}
+          <Route element={<AdminRoute />}>
+            <Route path="/admin" element={<Placeholder name="Admin Portal" />} />
+          </Route>
+        </Route>
+      </Routes>
+      <Toaster />
+    </>
+  );
 }
-
-export default App
