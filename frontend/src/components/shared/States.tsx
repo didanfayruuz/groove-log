@@ -24,14 +24,14 @@ export function AlbumGridSkeleton({ count = 8 }: { count?: number }) {
 }
 
 export function EmptyState({
-  title = "Belum ada data",
+  title = "No data yet",
   description,
 }: {
   title?: string;
   description?: string;
 }) {
   return (
-    <div className="flex flex-col items-center gap-2 py-16 text-center text-slate-500">
+    <div className="flex flex-col items-center gap-2 py-16 text-center text-slate-600">
       <Inbox size={40} />
       <p className="font-medium text-navy-900">{title}</p>
       {description && <p className="text-sm">{description}</p>}
@@ -40,7 +40,7 @@ export function EmptyState({
 }
 
 export function ErrorState({
-  message = "Terjadi kesalahan saat memuat data.",
+  message = "Something went wrong while loading data.",
   onRetry,
 }: {
   message?: string;
@@ -55,7 +55,7 @@ export function ErrorState({
           onClick={onRetry}
           className="rounded-md bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-dark"
         >
-          Coba lagi
+          Try again
         </button>
       )}
     </div>
