@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { normalizeAvatarUrl, validateAvatarUrl } from "./avatar-url";
 import { normalizeOptionalText } from "./profile.logic";
 
 // Teks opsional: trim, "" atau null menjadi null, dan dibatasi per code point (sama dengan CHECK di DB).
@@ -16,6 +17,26 @@ const optionalText = (max: number, label: string) =>
     .nullable()
     .optional();
 
+// URL foto profil opsional:
+// - tidak dikirim (undefined) -> tidak mengubah avatar_url di DB
+// - null / "" / "   " -> null (hapus foto profil)
+// - string URL -> wajib http:// atau https:// valid, tanpa kredensial/newline, maks 500 karakter
+const avatarUrlField = z
+  .string()
+  .nullable()
+  .transform((raw, ctx) => {
+    const normalized = normalizeAvatarUrl(raw);
+    if (normalized === null) return null;
+
+    const check = validateAvatarUrl(normalized);
+    if (!check.ok) {
+      ctx.addIssue({ code: "custom", message: check.message });
+      return z.NEVER;
+    }
+    return check.url;
+  })
+  .optional();
+
 // Aturan sama dengan register (huruf kecil, angka, underscore, 3-30).
 const usernameField = z
   .string()
@@ -27,7 +48,7 @@ const usernameField = z
 
 const visibilityField = z.enum(["public", "private"]);
 
-// Field tak dikenal (mis. avatarUrl, role, email) DIBUANG oleh Zod. avatarUrl hanya lewat endpoint avatar.
+// Field sensitif tak dikenal (mis. role, status, email) tetap otomatis dibuang oleh z.object.
 export const updateProfileSchema = z
   .object({
     displayName: z
@@ -39,9 +60,13 @@ export const updateProfileSchema = z
     username: usernameField.optional(),
     bio: optionalText(200, "Bio"),
     location: optionalText(100, "Location"),
+    avatarUrl: avatarUrlField,
     profileVisibility: visibilityField.optional(),
     collectionVisibility: visibilityField.optional(),
   })
-  .refine((v) => Object.keys(v).length > 0, "Tidak ada data yang diubah");
+  .refine(
+    (v) => Object.values(v).some((val) => val !== undefined),
+    "Tidak ada data yang diubah"
+  );
 
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
