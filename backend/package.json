@@ -1,17 +1,18 @@
 {
   "name": "backend",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "GrooveLog REST API Backend",
+  "main": "dist/server.js",
   "scripts": {
     "dev": "tsx watch src/server.ts",
-    "build": "tsc",
+    "build": "tsc -p tsconfig.build.json",
     "start": "node dist/server.js",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",
     "seed": "tsx src/scripts/seed.ts",
-    "test": "tsx --test src/modules/albums/albums.logic.test.ts src/modules/albums/enrichment/enrichment.logic.test.ts src/modules/profile/profile.logic.test.ts src/modules/admin/admin.policy.test.ts src/modules/home/home.ranking.test.ts src/modules/albums/albums.rating.test.ts src/modules/community/community.helpers.test.ts src/modules/profile/avatar-url.test.ts",
+    "bootstrap:admin": "tsx src/scripts/bootstrap-admin.ts",
+    "test": "tsx --test src/modules/albums/albums.logic.test.ts src/modules/albums/enrichment/enrichment.logic.test.ts src/modules/profile/profile.logic.test.ts src/modules/admin/admin.policy.test.ts src/modules/home/home.ranking.test.ts src/modules/albums/albums.rating.test.ts src/modules/community/community.helpers.test.ts src/modules/profile/avatar-url.test.ts src/config/deploy.helpers.test.ts",
     "verify:catalog": "tsx src/scripts/verify-catalog.ts",
     "enrich:backfill": "tsx src/scripts/backfill-enrichment.ts"
   },
