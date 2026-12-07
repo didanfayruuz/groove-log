@@ -1,6 +1,14 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { db } from "../../db";
-import { albumGenres, collections, genres, reviews, users, wishlists } from "../../db/schema";
+import {
+  albumGenres,
+  collections,
+  genres,
+  reviews,
+  userAvatars,
+  users,
+  wishlists,
+} from "../../db/schema";
 import { isUniqueViolation } from "../../lib/db-errors";
 import { AppError } from "../../middleware/error";
 import type { AuthUser } from "../../types/express";
@@ -224,6 +232,9 @@ export async function updateProfile(viewer: AuthUser, input: UpdateProfileInput)
   if (input.displayName !== undefined) patch.displayName = input.displayName;
   if (input.bio !== undefined) patch.bio = input.bio;
   if (input.location !== undefined) patch.location = input.location;
+  // PENTING: cek `!== undefined` supaya partial PATCH (mis. hanya kirim `{ bio }`)
+  // tidak pernah menghapus avatarUrl yang sudah tersimpan!
+  if (input.avatarUrl !== undefined) patch.avatarUrl = input.avatarUrl;
   if (input.profileVisibility !== undefined) patch.profileVisibility = input.profileVisibility;
   if (input.collectionVisibility !== undefined) {
     patch.collectionVisibility = input.collectionVisibility;
@@ -259,7 +270,14 @@ export async function updateProfile(viewer: AuthUser, input: UpdateProfileInput)
   if (Object.keys(patch).length > 0) {
     patch.updatedAt = new Date();
     try {
-      await db.update(users).set(patch).where(eq(users.id, viewer.id));
+      await db.transaction(async (tx) => {
+        // Jika user mengganti/menghapus foto profil lewat avatarUrl teks,
+        // bersihkan baris biner lama di user_avatars (bila pernah ada) agar tidak menyisakan blob yatim.
+        if (input.avatarUrl !== undefined) {
+          await tx.delete(userAvatars).where(eq(userAvatars.userId, viewer.id));
+        }
+        await tx.update(users).set(patch).where(eq(users.id, viewer.id));
+      });
     } catch (err) {
       // Dua request bersamaan lolos pre-check: unique constraint jadi pengaman terakhir.
       if (isUniqueViolation(err)) {
