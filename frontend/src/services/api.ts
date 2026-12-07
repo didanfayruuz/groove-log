@@ -26,6 +26,8 @@ import type {
   UpdateProfilePayload,
   User,
   UserProfile,
+  UserCollectionItem,
+  WishlistItem,
 } from "../types/api";
 
 const BASE_URL = import.meta.env.VITE_API_URL;
@@ -175,4 +177,10 @@ export const profileApi = {
     (await get<{ data: UserProfile }>(`/users/${encodeURIComponent(username)}`)).data,
   updateMe: async (payload: UpdateProfilePayload) =>
     (await patch<{ data: UserProfile }>("/me/profile", payload)).data,
+  getUserCollection: (username: string, params?: { page?: number; limit?: number }) =>
+    get<Paginated<UserCollectionItem>>(
+      `/users/${encodeURIComponent(username)}/collection${buildQuery(params)}`
+    ),
+  getMyWishlist: (params?: { page?: number; limit?: number }) =>
+    get<Paginated<WishlistItem>>(`/me/wishlist${buildQuery(params)}`),
 };

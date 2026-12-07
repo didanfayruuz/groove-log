@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 type AvatarSize = "sm" | "md" | "lg";
 
@@ -8,7 +8,7 @@ const SIZE_CLASSES: Record<AvatarSize, string> = {
   lg: "h-16 w-16 text-lg",
 };
 
-interface UserAvatarProps {
+export interface UserAvatarProps {
   username: string;
   displayName?: string | null;
   avatarUrl?: string | null;
@@ -24,6 +24,12 @@ export default function UserAvatar({
   className = "",
 }: UserAvatarProps) {
   const [imgError, setImgError] = useState(false);
+
+  // Reset status error jika URL avatar berubah (mis. setelah edit profil atau ganti akun)
+  useEffect(() => {
+    setImgError(false);
+  }, [avatarUrl]);
+
   const label = displayName?.trim() || username;
   const initial = label.charAt(0).toUpperCase() || "?";
   const sizeClass = SIZE_CLASSES[size];

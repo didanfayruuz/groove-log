@@ -6,6 +6,21 @@ import { useAuth } from "@/context/AuthContext";
 import AuthLayout from "@/features/auth/components/AuthLayout";
 import { ApiError } from "@/services/api";
 
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function getApiErrorMessage(err: unknown, fallback: string): string {
+  if (err instanceof ApiError) {
+    if (Array.isArray(err.details) && err.details.length > 0) {
+      const firstDetail = err.details[0] as { message?: unknown } | undefined;
+      if (typeof firstDetail?.message === "string" && firstDetail.message.trim()) {
+        return firstDetail.message;
+      }
+    }
+    return err.message;
+  }
+  return fallback;
+}
+
 export default function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
@@ -27,6 +42,10 @@ export default function LoginPage() {
       setError("Email dan password wajib diisi.");
       return;
     }
+    if (!EMAIL_REGEX.test(trimmedEmail)) {
+      setError("Format email tidak valid.");
+      return;
+    }
 
     setIsSubmitting(true);
     try {
@@ -38,11 +57,7 @@ export default function LoginPage() {
         : "/";
       navigate(redirectTo, { replace: true });
     } catch (err) {
-      if (err instanceof ApiError) {
-        setError(err.message);
-      } else {
-        setError("Terjadi kesalahan saat masuk. Coba lagi.");
-      }
+      setError(getApiErrorMessage(err, "Terjadi kesalahan saat masuk. Coba lagi."));
     } finally {
       setIsSubmitting(false);
     }
@@ -90,6 +105,7 @@ export default function LoginPage() {
               id="login-password"
               type={showPassword ? "text" : "password"}
               autoComplete="current-password"
+              maxLength={72}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="At least 8 characters"

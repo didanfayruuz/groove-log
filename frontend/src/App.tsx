@@ -7,6 +7,7 @@ import CatalogPage from "@/pages/CatalogPage";
 import LoginPage from "@/pages/LoginPage";
 import RegisterPage from "@/pages/RegisterPage";
 import ExplorePage from "@/pages/ExplorePage";
+import ProfilePage from "@/pages/ProfilePage";
 
 const Placeholder = ({ name }: { name: string }) => (
   <h1 className="text-2xl font-bold">{name}</h1>
@@ -31,7 +32,7 @@ export default function App() {
           {/* Harus login */}
           <Route element={<ProtectedRoute />}>
             <Route path="/library" element={<Placeholder name="My Library" />} />
-            <Route path="/profile" element={<Placeholder name="My Profile" />} />
+            <Route path="/profile" element={<ProfilePage />} />
           </Route>
 
           {/* Admin / moderator */}

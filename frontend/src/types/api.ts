@@ -522,3 +522,22 @@ export interface UpdateProfilePayload {
   profileVisibility?: Visibility;
   collectionVisibility?: Visibility;
 }
+
+export interface UserCollectionItem {
+  id: string;
+  status: "owned" | "listened";
+  addedAt: string;
+  album: Album;
+  release: {
+    id: string;
+    title: string;
+    format: string | null;
+    country: string | null;
+  } | null;
+}
+
+export interface WishlistItem {
+  id: string;
+  addedAt: string;
+  album: Album;
+}
