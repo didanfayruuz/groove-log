@@ -9,6 +9,7 @@ import {
 } from "@/components/shared/States";
 import AlbumListItem from "@/features/albums/components/AlbumListItem";
 import CatalogFilterBar, {
+  FORMAT_OPTIONS,
   type ViewMode,
 } from "@/features/albums/components/CatalogFilterBar";
 import { useAlbums, useGenres } from "@/features/albums/hooks/useCatalog";
@@ -30,8 +31,9 @@ const VALID_SORTS = new Set<NonNullable<AlbumListParams["sort"]>>([
   "rating",
   "title",
 ]);
+const VALID_FORMATS = new Set<string>(FORMAT_OPTIONS);
 
-/** Catalog browsing page with URL-synced search, genre/year/sort filters, and pagination. */
+/** Catalog browsing page with URL-synced search, genre/year/format/sort filters, and pagination. */
 export default function CatalogPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [viewMode, setViewMode] = useState<ViewMode>("grid");
@@ -44,6 +46,9 @@ export default function CatalogPage() {
     parsedYear && Number.isInteger(parsedYear) && parsedYear >= 1900 && parsedYear <= 2100
       ? parsedYear
       : undefined;
+
+  const formatParam = searchParams.get("format");
+  const format = formatParam && VALID_FORMATS.has(formatParam) ? formatParam : "";
 
   const sortParam = searchParams.get("sort") as AlbumListParams["sort"] | null;
   const sort = sortParam && VALID_SORTS.has(sortParam) ? sortParam : "relevance";
@@ -61,13 +66,14 @@ export default function CatalogPage() {
       q: q || undefined,
       genre: genre || undefined,
       year,
+      format: format || undefined,
       category,
       artist: artist || undefined,
       sort,
       page,
       limit: PAGE_LIMIT,
     }),
-    [q, genre, year, category, artist, sort, page]
+    [q, genre, year, format, category, artist, sort, page]
   );
 
   const {
@@ -88,7 +94,6 @@ export default function CatalogPage() {
         if ("q" in patch) {
           if (patch.q) next.set("q", patch.q);
           else next.delete("q");
-          // Kata kunci baru = pilihan artis lama tidak berlaku lagi
           next.delete("artist");
         }
         if ("category" in patch) {
@@ -105,6 +110,13 @@ export default function CatalogPage() {
         if ("year" in patch) {
           if (patch.year) next.set("year", String(patch.year));
           else next.delete("year");
+        }
+        if ("format" in patch) {
+          if (patch.format && VALID_FORMATS.has(patch.format)) {
+            next.set("format", patch.format);
+          } else {
+            next.delete("format");
+          }
         }
         if ("sort" in patch) {
           if (patch.sort && patch.sort !== "relevance") {
@@ -139,7 +151,6 @@ export default function CatalogPage() {
     setSearchParams(new URLSearchParams());
   }, [setSearchParams]);
 
-  // User memilih artis tertentu dari saran/kandidat
   const handlePickArtist = useCallback(
     (c: ArtistCandidate, withMbid: boolean) => {
       setSearchParams((prev) => {
@@ -168,16 +179,16 @@ export default function CatalogPage() {
           <h1 className="text-2xl font-bold tracking-tight text-navy-900">
             Music Catalog
           </h1>
-          <p className="text-sm text-slate-500">
-            Telusuri koleksi album berdasarkan judul, artis, genre, atau tahun rilis.
+          <p className="text-sm text-slate-600">
+            Browse albums by title, artist, genre, release year, or physical format.
           </p>
         </div>
 
         {meta && !isLoading && (
-          <p className="text-sm text-slate-500">
-            Menampilkan <span className="font-medium text-navy-900">{albums.length}</span> dari{" "}
-            <span className="font-medium text-navy-900">{meta.total}</span> album
-            {isFetching ? " • Memuat..." : ""}
+          <p className="text-sm text-slate-600">
+            Showing <span className="font-medium text-navy-900">{albums.length}</span> of{" "}
+            <span className="font-medium text-navy-900">{meta.total}</span> albums
+            {isFetching ? " • Loading..." : ""}
           </p>
         )}
       </div>
@@ -186,6 +197,7 @@ export default function CatalogPage() {
         q={q}
         genre={genre}
         year={year}
+        format={format}
         category={category}
         sort={sort}
         viewMode={viewMode}
@@ -205,7 +217,7 @@ export default function CatalogPage() {
 
       {suggestion && !meta?.artist && (
         <div className="rounded-lg border border-blue-200 bg-blue-50 px-4 py-2.5 text-sm text-blue-900">
-          Maksud kamu{" "}
+          Did you mean{" "}
           <button
             type="button"
             onClick={() => handlePickArtist(suggestion, false)}
@@ -218,10 +230,10 @@ export default function CatalogPage() {
       )}
 
       {candidates.length > 1 && (
-        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-2.5 text-sm text-slate-600">
+        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-slate-600">
           <span>
-            Menampilkan <span className="font-medium text-navy-900">{meta?.artist?.name}</span>.
-            Artis lain dengan nama serupa:
+            Showing <span className="font-medium text-navy-900">{meta?.artist?.name}</span>.
+            Other artists with a similar name:
           </span>
           {candidates
             .filter((c) => c.mbid !== meta?.artist?.mbid)
@@ -243,21 +255,20 @@ export default function CatalogPage() {
         <AlbumGridSkeleton count={8} />
       ) : isError ? (
         <ErrorState
-          message={error instanceof Error ? error.message : "Gagal memuat katalog album."}
+          message={error instanceof Error ? error.message : "Failed to load album catalog."}
           onRetry={() => void refetch()}
         />
       ) : albums.length === 0 && providerDown ? (
-        // Gangguan provider BUKAN "tidak ditemukan": tampilkan sebagai error + coba lagi.
         <ErrorState
-          message={meta?.message ?? "Katalog musik sedang tidak tersedia."}
+          message={meta?.message ?? "Music catalog is currently unavailable."}
           onRetry={() => void refetch()}
         />
       ) : albums.length === 0 ? (
         <EmptyState
-          title="Album tidak ditemukan"
+          title="No albums found"
           description={
             meta?.message ??
-            "Coba ubah kata kunci pencarian atau reset filter yang aktif."
+            "Try adjusting your search query or resetting active filters."
           }
         />
       ) : viewMode === "grid" ? (

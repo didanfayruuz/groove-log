@@ -11,6 +11,12 @@ interface AlbumCardProps {
   hideTypeBadge?: boolean;
 }
 
+function formatBadgeLabel(formats?: string[]): string | null {
+  if (!formats || formats.length === 0) return null;
+  if (formats.length <= 2) return formats.join(" · ");
+  return `${formats.slice(0, 2).join(" · ")} +${formats.length - 2}`;
+}
+
 export default function AlbumCard({
   album,
   onQuickAdd,
@@ -18,6 +24,7 @@ export default function AlbumCard({
 }: AlbumCardProps) {
   const artistNames =
     album.artists.map((a) => a.name).join(", ") || "Unknown Artist";
+  const formatText = onQuickAdd ? null : formatBadgeLabel(album.formats);
 
   const handleAddClick = (e: MouseEvent<HTMLButtonElement>) => {
     e.preventDefault();
@@ -37,13 +44,13 @@ export default function AlbumCard({
         />
       </div>
 
-      <div className="flex flex-1 flex-col p-3">
+      <div className="flex flex-1 flex-col space-y-1.5 p-3">
         <h3 className="truncate font-bold text-navy-900 group-hover:text-brand">
           {album.title}
         </h3>
 
-        <div className="mt-1 flex items-center gap-2">
-          <p className="min-w-0 flex-1 truncate text-xs text-slate-600">
+        <div className="flex items-center gap-2">
+          <p className="min-w-0 flex-1 truncate text-sm text-slate-600">
             {artistNames}
             {album.releaseYear ? ` • ${album.releaseYear}` : ""}
           </p>
@@ -51,33 +58,39 @@ export default function AlbumCard({
         </div>
 
         <div
-          className={`mt-auto flex items-center justify-between pt-2 ${
-            onQuickAdd ? "mt-3 border-t border-gray-200" : ""
+          className={`mt-auto flex items-center justify-between gap-2 pt-1 ${
+            onQuickAdd ? "mt-2 border-t border-gray-200 pt-2" : ""
           }`}
         >
-          <div className="flex items-center gap-1 text-sm font-medium text-gold">
-            <Star size={14} className="fill-gold text-gold" />
-            <span>
+          <div className="flex min-w-0 items-center gap-1 text-sm font-medium text-gold">
+            <Star size={14} className="shrink-0 fill-gold text-gold" />
+            <span className="truncate">
               {album.averageRating != null
                 ? album.averageRating.toFixed(1)
-                : "No rating"}
+                : "No ratings yet"}
             </span>
             {!onQuickAdd && (
-              <span className="font-normal text-slate-600">
+              <span className="shrink-0 font-normal text-slate-600">
                 ({album.reviewCount})
               </span>
             )}
           </div>
 
-          {onQuickAdd && (
+          {onQuickAdd ? (
             <button
               type="button"
               onClick={handleAddClick}
               aria-label={`Add ${album.title} to collection`}
-              className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-600 transition hover:bg-gray-100 hover:text-brand"
+              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-slate-600 transition hover:bg-page hover:text-brand"
             >
               <Plus size={16} />
             </button>
+          ) : (
+            formatText && (
+              <span className="shrink-0 rounded border border-gray-300 bg-page px-1.5 py-0.5 text-[11px] font-medium text-slate-600">
+                {formatText}
+              </span>
+            )
           )}
         </div>
       </div>

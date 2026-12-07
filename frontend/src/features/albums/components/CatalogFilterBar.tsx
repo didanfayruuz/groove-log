@@ -4,10 +4,13 @@ import type { AlbumCategory, AlbumListParams, Genre } from "@/types/api";
 
 export type ViewMode = "grid" | "list";
 
+export const FORMAT_OPTIONS = ["Vinyl", "CD", "Cassette", "Digital"] as const;
+
 interface CatalogFilterBarProps {
   q: string;
   genre: string;
   year?: number;
+  format: string;
   category: AlbumCategory;
   sort: NonNullable<AlbumListParams["sort"]>;
   viewMode: ViewMode;
@@ -30,7 +33,7 @@ const CATEGORY_OPTIONS: { value: AlbumCategory; label: string }[] = [
   { value: "eps", label: "EPs" },
   { value: "live", label: "Live" },
   { value: "compilations", label: "Compilations" },
-  { value: "all", label: "Semua tipe" },
+  { value: "all", label: "All Types" },
 ];
 
 const SORT_OPTIONS: { value: NonNullable<AlbumListParams["sort"]>; label: string }[] = [
@@ -41,11 +44,12 @@ const SORT_OPTIONS: { value: NonNullable<AlbumListParams["sort"]>; label: string
   { value: "title", label: "Sort: Title (A–Z)" },
 ];
 
-/** Filter bar for /catalog with debounced search, genre/year/sort dropdowns, and grid/list toggle. */
+/** Filter bar for /catalog with debounced search, genre/year/format/sort dropdowns, and grid/list toggle. */
 export default function CatalogFilterBar({
   q,
   genre,
   year,
+  format,
   category,
   sort,
   viewMode,
@@ -66,29 +70,31 @@ export default function CatalogFilterBar({
   useEffect(() => {
     const trimmed = searchInput.trim();
     if (trimmed === q) return;
+    // Debounce ~400ms; abaikan kata 1 huruf agar tidak memicu request berlebihan
+    if (trimmed.length === 1) return;
 
     const timer = window.setTimeout(() => {
       onFilterChange({ q: trimmed || undefined });
-    }, 350);
+    }, 400);
 
     return () => window.clearTimeout(timer);
   }, [searchInput, q, onFilterChange]);
 
   const hasActiveFilter = Boolean(
-    q || genre || year || sort !== "relevance" || category !== "albums_eps"
+    q || genre || year || format || sort !== "relevance" || category !== "albums_eps"
   );
 
   const selectClass =
     "h-10 rounded-lg border border-gray-300 bg-white px-3 text-sm text-navy-900 outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20";
 
   return (
-    <div className="rounded-xl border border-gray-200 bg-white p-3 shadow-xs">
+    <div className="space-y-3 rounded-xl border border-gray-300 bg-white p-3 shadow-sm">
+      {/* Toolbar Utama sesuai Component Kit */}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-        {/* Search input */}
         <div className="relative flex-1">
           <Search
             size={16}
-            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-600"
           />
           <input
             type="text"
@@ -96,7 +102,7 @@ export default function CatalogFilterBar({
             onChange={(e) => setSearchInput(e.target.value)}
             placeholder="Search albums or artists..."
             aria-label="Search albums or artists"
-            className="h-10 w-full rounded-lg border border-gray-300 bg-white pl-9 pr-8 text-sm text-navy-900 placeholder:text-slate-400 outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20"
+            className="h-10 w-full rounded-lg border border-gray-300 bg-white pl-9 pr-8 text-sm text-navy-900 placeholder:text-slate-600 outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20"
           />
           {searchInput && (
             <button
@@ -106,28 +112,14 @@ export default function CatalogFilterBar({
                 onFilterChange({ q: undefined });
               }}
               aria-label="Clear search"
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-navy-900"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-600 hover:text-navy-900"
             >
               <X size={15} />
             </button>
           )}
         </div>
 
-        {/* Dropdown filters & view toggle */}
         <div className="flex flex-wrap items-center gap-2">
-          <select
-            value={category}
-            onChange={(e) => onFilterChange({ category: e.target.value as AlbumCategory })}
-            aria-label="Filter by album type"
-            className={selectClass}
-          >
-            {CATEGORY_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
-
           <select
             value={genre}
             onChange={(e) => onFilterChange({ genre: e.target.value || undefined })}
@@ -162,6 +154,20 @@ export default function CatalogFilterBar({
           </select>
 
           <select
+            value={format}
+            onChange={(e) => onFilterChange({ format: e.target.value || undefined })}
+            aria-label="Filter by format"
+            className={selectClass}
+          >
+            <option value="">All Formats</option>
+            {FORMAT_OPTIONS.map((fmt) => (
+              <option key={fmt} value={fmt}>
+                {fmt}
+              </option>
+            ))}
+          </select>
+
+          <select
             value={sort}
             onChange={(e) =>
               onFilterChange({
@@ -182,15 +188,14 @@ export default function CatalogFilterBar({
             <button
               type="button"
               onClick={onReset}
-              className="inline-flex h-10 items-center gap-1 rounded-lg border border-gray-300 bg-white px-3 text-sm font-medium text-slate-600 transition hover:bg-gray-50 hover:text-navy-900"
+              className="inline-flex h-10 items-center gap-1 rounded-lg border border-gray-300 bg-white px-3 text-sm font-medium text-slate-600 transition hover:bg-page hover:text-navy-900"
             >
               <X size={14} />
               Reset
             </button>
           )}
 
-          {/* Grid / List toggle */}
-          <div className="ml-auto flex h-10 items-center rounded-lg border border-gray-300 bg-gray-50 p-0.5 lg:ml-0">
+          <div className="ml-auto flex h-10 items-center rounded-lg border border-gray-300 bg-page p-0.5 lg:ml-0">
             <button
               type="button"
               onClick={() => onViewModeChange("grid")}
@@ -198,8 +203,8 @@ export default function CatalogFilterBar({
               aria-pressed={viewMode === "grid"}
               className={`flex h-full items-center justify-center rounded-md px-2.5 transition ${
                 viewMode === "grid"
-                  ? "bg-white text-brand shadow-xs"
-                  : "text-slate-500 hover:text-navy-900"
+                  ? "bg-white text-brand shadow-sm"
+                  : "text-slate-600 hover:text-navy-900"
               }`}
             >
               <LayoutGrid size={16} />
@@ -211,14 +216,31 @@ export default function CatalogFilterBar({
               aria-pressed={viewMode === "list"}
               className={`flex h-full items-center justify-center rounded-md px-2.5 transition ${
                 viewMode === "list"
-                  ? "bg-white text-brand shadow-xs"
-                  : "text-slate-500 hover:text-navy-900"
+                  ? "bg-white text-brand shadow-sm"
+                  : "text-slate-600 hover:text-navy-900"
               }`}
             >
               <List size={16} />
             </button>
           </div>
         </div>
+      </div>
+
+      {/* Baris sekunder: filter release type */}
+      <div className="flex flex-wrap items-center gap-2 border-t border-gray-200 pt-2.5">
+        <span className="text-xs font-medium text-slate-600">Release Type:</span>
+        <select
+          value={category}
+          onChange={(e) => onFilterChange({ category: e.target.value as AlbumCategory })}
+          aria-label="Filter by album type"
+          className="h-8 rounded-md border border-gray-300 bg-white px-2.5 text-xs font-medium text-navy-900 outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20"
+        >
+          {CATEGORY_OPTIONS.map((opt) => (
+            <option key={opt.value} value={opt.value}>
+              {opt.label}
+            </option>
+          ))}
+        </select>
       </div>
     </div>
   );
