@@ -5,7 +5,6 @@ import ErrorBoundary from "@/components/shared/ErrorBoundary";
 import SplashScreen from "@/components/shared/SplashScreen";
 import Layout from "@/components/layout/Layout";
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
-import AdminRoute from "@/components/auth/AdminRoute";
 import CatalogPage from "@/pages/CatalogPage";
 import LoginPage from "@/pages/LoginPage";
 import RegisterPage from "@/pages/RegisterPage";
@@ -61,6 +60,9 @@ export default function App() {
           <Route path="/404" element={<NotFoundPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
+
+        {/* Admin / moderator (isolated route tree + AdminGuard + AdminLayout) */}
+        <Route path="/admin/*" element={<AdminRoutes />} />
       </Routes>
       <Toaster />
     </ErrorBoundary>
