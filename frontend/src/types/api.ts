@@ -192,11 +192,11 @@ export interface Review {
   visibility?: Visibility;
   moderationStatus?: "published" | "hidden";
   status?: ReviewStatus;
-  createdAt: string;
-  updatedAt: string;
   likeCount?: number;
   commentCount?: number;
   likedByMe?: boolean;
+  createdAt: string;
+  updatedAt: string;
   author?: Pick<User, "id" | "username" | "displayName" | "avatarUrl">;
   user?: Pick<User, "id" | "username" | "displayName" | "avatarUrl">;
   album?: Pick<Album, "id" | "title" | "artists" | "coverUrl"> | null;
