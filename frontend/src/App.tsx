@@ -1,11 +1,15 @@
+import { lazy, Suspense } from "react";
 import { Routes, Route } from "react-router-dom";
 import { Toaster } from "@/components/ui/sonner";
 import { useAuth } from "@/context/AuthContext";
 import ErrorBoundary from "@/components/shared/ErrorBoundary";
 import SplashScreen from "@/components/shared/SplashScreen";
+import BrandLoadingScreen from "@/components/shared/BrandLoadingScreen";
 import Layout from "@/components/layout/Layout";
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
 import CatalogPage from "@/pages/CatalogPage";
+import AlbumDetailPage from "@/pages/AlbumDetailPage";
+import ReviewFormPage from "@/pages/ReviewFormPage";
 import LoginPage from "@/pages/LoginPage";
 import RegisterPage from "@/pages/RegisterPage";
 import ForgotPasswordPage from "@/pages/ForgotPasswordPage";
@@ -16,13 +20,8 @@ import NotFoundPage from "@/pages/NotFoundPage";
 import AccessDeniedPage from "@/pages/AccessDeniedPage";
 import AccountSuspendedPage from "@/pages/AccountSuspendedPage";
 import AdminRoutes from "@/routes/adminRoutes";
-import { lazy, Suspense } from "react";
-import BrandLoadingScreen from "@/components/shared/BrandLoadingScreen";
 
 const CommunityPage = lazy(() => import("@/pages/CommunityPage"));
-const Placeholder = ({ name }: { name: string }) => (
-  <h1 className="text-2xl font-bold">{name}</h1>
-);
 
 export default function App() {
   const { isLoading } = useAuth();
@@ -43,7 +42,7 @@ export default function App() {
           {/* Publik */}
           <Route path="/" element={<ExplorePage />} />
           <Route path="/catalog" element={<CatalogPage />} />
-          <Route path="/albums/:id" element={<Placeholder name="Album Detail" />} />
+          <Route path="/albums/:id" element={<AlbumDetailPage />} />
           <Route
             path="/community"
             element={
@@ -58,6 +57,7 @@ export default function App() {
           <Route element={<ProtectedRoute />}>
             <Route path="/library" element={<LibraryPage />} />
             <Route path="/profile" element={<ProfilePage />} />
+            <Route path="/albums/:id/review" element={<ReviewFormPage />} />
           </Route>
 
           {/* System / Error pages */}
