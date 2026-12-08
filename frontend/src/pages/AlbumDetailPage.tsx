@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { Link, useParams } from "react-router-dom";
-import { toast } from "sonner";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { ApiError } from "@/services/api";
 import Pagination from "@/components/shared/Pagination";
@@ -30,6 +29,7 @@ export default function AlbumDetailPage({
   onWriteReview?: () => void;
 }) {
   const { id = "" } = useParams();
+  const navigate = useNavigate();
   const { user } = useAuth();
 
   const [selectedReleaseId, setSelectedReleaseId] = useState<string>("");
@@ -120,16 +120,15 @@ export default function AlbumDetailPage({
   };
 
   const handleWriteReview = () => {
-    if (!user) {
-      setLoginPromptTitle("Log in to write a review");
-      return;
-    }
-    // TODO K-4: hubungkan ke form/modal write review modul K-4
-    if (onWriteReview) {
-      onWriteReview();
-      return;
-    }
-    toast.info("Review form coming soon");
+  if (!user) {
+    setLoginPromptTitle("Log in to write a review");
+    return;
+  }
+  if (onWriteReview) {
+    onWriteReview();
+    return;
+  }
+  navigate(`/albums/${album.id}/review`);
   };
 
   const handleLikeReview = (review: Review) => {

@@ -10,6 +10,7 @@ import ExplorePage from "@/pages/ExplorePage";
 import ProfilePage from "@/pages/ProfilePage";
 import LibraryPage from "@/pages/LibraryPage";
 import AlbumDetailPage from "@/pages/AlbumDetailPage";
+import ReviewFormPage from "@/pages/ReviewFormPage";
 
 const Placeholder = ({ name }: { name: string }) => (
   <h1 className="text-2xl font-bold">{name}</h1>
@@ -35,6 +36,7 @@ export default function App() {
           <Route element={<ProtectedRoute />}>
             <Route path="/library" element={<LibraryPage />} />
             <Route path="/profile" element={<ProfilePage />} />
+            <Route path="/albums/:id/review" element={<ReviewFormPage />} />
           </Route>
 
           {/* Admin / moderator */}
