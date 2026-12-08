@@ -2,7 +2,6 @@ import { Routes, Route } from "react-router-dom";
 import { Toaster } from "@/components/ui/sonner";
 import Layout from "@/components/layout/Layout";
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
-import AdminRoute from "@/components/auth/AdminRoute";
 import CatalogPage from "@/pages/CatalogPage";
 import LoginPage from "@/pages/LoginPage";
 import RegisterPage from "@/pages/RegisterPage";
@@ -10,7 +9,7 @@ import ExplorePage from "@/pages/ExplorePage";
 import ProfilePage from "@/pages/ProfilePage";
 import LibraryPage from "@/pages/LibraryPage";
 import AlbumDetailPage from "@/pages/AlbumDetailPage";
-import ReviewFormPage from "@/pages/ReviewFormPage";
+import AdminRoutes from "@/routes/adminRoutes";
 
 const Placeholder = ({ name }: { name: string }) => (
   <h1 className="text-2xl font-bold">{name}</h1>
@@ -36,14 +35,11 @@ export default function App() {
           <Route element={<ProtectedRoute />}>
             <Route path="/library" element={<LibraryPage />} />
             <Route path="/profile" element={<ProfilePage />} />
-            <Route path="/albums/:id/review" element={<ReviewFormPage />} />
-          </Route>
-
-          {/* Admin / moderator */}
-          <Route element={<AdminRoute />}>
-            <Route path="/admin" element={<Placeholder name="Admin Portal" />} />
           </Route>
         </Route>
+
+        {/* Admin / moderator (isolated route tree + AdminGuard + AdminLayout) */}
+        <Route path="/admin/*" element={<AdminRoutes />} />
       </Routes>
       <Toaster />
     </>
