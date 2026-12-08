@@ -16,7 +16,10 @@ import NotFoundPage from "@/pages/NotFoundPage";
 import AccessDeniedPage from "@/pages/AccessDeniedPage";
 import AccountSuspendedPage from "@/pages/AccountSuspendedPage";
 import AdminRoutes from "@/routes/adminRoutes";
+import { lazy, Suspense } from "react";
+import BrandLoadingScreen from "@/components/shared/BrandLoadingScreen";
 
+const CommunityPage = lazy(() => import("@/pages/CommunityPage"));
 const Placeholder = ({ name }: { name: string }) => (
   <h1 className="text-2xl font-bold">{name}</h1>
 );
@@ -41,7 +44,14 @@ export default function App() {
           <Route path="/" element={<ExplorePage />} />
           <Route path="/catalog" element={<CatalogPage />} />
           <Route path="/albums/:id" element={<Placeholder name="Album Detail" />} />
-          <Route path="/community" element={<Placeholder name="Community" />} />
+          <Route
+            path="/community"
+            element={
+              <Suspense fallback={<BrandLoadingScreen variant="universal" />}>
+                <CommunityPage />
+              </Suspense>
+            }
+          />
           <Route path="/users/:username" element={<ProfilePage />} />
 
           {/* Harus login */}
