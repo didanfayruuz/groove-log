@@ -27,13 +27,13 @@ import type {
   User,
   UserProfile,
   UserCollectionItem,
-  AddCollectionPayload, 
-  AlbumLibraryStatus, 
-  CollectionItem, 
-  CollectionListParams, 
-  CollectionListResponse, 
-  UpdateCollectionPayload, 
-  WishlistItem, 
+  AddCollectionPayload,
+  AlbumLibraryStatus,
+  CollectionItem,
+  CollectionListParams,
+  CollectionListResponse,
+  UpdateCollectionPayload,
+  WishlistItem,
   WishlistListParams
 } from "../types/api";
 
