@@ -1,59 +1,113 @@
+import type { ReactNode } from "react";
+import { Link } from "react-router-dom";
 import { AlertCircle, Inbox } from "lucide-react";
-import { Skeleton } from "@/components/ui/skeleton";
 
-export function AlbumCardSkeleton() {
-  return (
-    <div className="overflow-hidden rounded-xl border border-gray-300 bg-white p-3">
-      <Skeleton className="aspect-square w-full rounded-md" />
-      <div className="mt-3 space-y-2">
-        <Skeleton className="h-4 w-3/4" />
-        <Skeleton className="h-3 w-1/2" />
-      </div>
-    </div>
-  );
-}
+export {
+  AlbumCardSkeleton,
+  AlbumGridSkeleton,
+  AlbumDetailSkeleton,
+  FeedItemSkeleton,
+  ProfileSkeleton,
+  TableSkeleton,
+} from "./Skeletons";
 
-export function AlbumGridSkeleton({ count = 8 }: { count?: number }) {
-  return (
-    <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-      {Array.from({ length: count }).map((_, i) => (
-        <AlbumCardSkeleton key={i} />
-      ))}
-    </div>
-  );
+interface EmptyStateProps {
+  icon?: ReactNode;
+  title?: string;
+  description?: string;
+  actionLabel?: string;
+  actionTo?: string;
+  onAction?: () => void;
+  secondaryActionLabel?: string;
+  secondaryActionTo?: string;
+  onSecondaryAction?: () => void;
 }
 
 export function EmptyState({
-  title = "No data yet",
+  icon,
+  title = "Belum ada data",
   description,
-}: {
-  title?: string;
-  description?: string;
-}) {
+  actionLabel,
+  actionTo,
+  onAction,
+  secondaryActionLabel,
+  secondaryActionTo,
+  onSecondaryAction,
+}: EmptyStateProps) {
   return (
-    <div className="flex flex-col items-center gap-2 py-16 text-center text-slate-600">
-      <Inbox size={40} />
-      <p className="font-medium text-navy-900">{title}</p>
-      {description && <p className="text-sm">{description}</p>}
+    <div className="flex flex-col items-center gap-3 px-6 py-16 text-center">
+      {icon !== undefined ? (
+        icon
+      ) : (
+        <Inbox size={36} className="text-slate-400" />
+      )}
+
+      <div className="space-y-1">
+        <p className="text-base font-bold text-navy-950">{title}</p>
+        {description && (
+          <p className="mx-auto max-w-md text-sm text-slate-500">{description}</p>
+        )}
+      </div>
+
+      {(actionLabel || secondaryActionLabel) && (
+        <div className="mt-2 flex flex-wrap items-center justify-center gap-2.5">
+          {actionLabel &&
+            (actionTo ? (
+              <Link
+                to={actionTo}
+                className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-dark"
+              >
+                {actionLabel}
+              </Link>
+            ) : (
+              <button
+                type="button"
+                onClick={onAction}
+                className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-dark"
+              >
+                {actionLabel}
+              </button>
+            ))}
+
+          {secondaryActionLabel &&
+            (secondaryActionTo ? (
+              <Link
+                to={secondaryActionTo}
+                className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-navy-900 transition hover:bg-gray-50"
+              >
+                {secondaryActionLabel}
+              </Link>
+            ) : (
+              <button
+                type="button"
+                onClick={onSecondaryAction}
+                className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-navy-900 transition hover:bg-gray-50"
+              >
+                {secondaryActionLabel}
+              </button>
+            ))}
+        </div>
+      )}
     </div>
   );
 }
 
 export function ErrorState({
-  message = "Something went wrong while loading data.",
+  message = "Terjadi kesalahan saat memuat data.",
   onRetry,
 }: {
   message?: string;
   onRetry?: () => void;
 }) {
   return (
-    <div className="flex flex-col items-center gap-3 py-16 text-center">
+    <div className="flex flex-col items-center gap-3 px-6 py-16 text-center">
       <AlertCircle size={40} className="text-red-500" />
-      <p className="text-slate-600">{message}</p>
+      <p className="text-sm text-slate-600">{message}</p>
       {onRetry && (
         <button
+          type="button"
           onClick={onRetry}
-          className="rounded-md bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-dark"
+          className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark"
         >
           Try again
         </button>

@@ -206,16 +206,21 @@ export default function LibraryPage() {
               onRetry={() => collectionQuery.refetch()}
             />
           ) : (collectionQuery.data?.data.length ?? 0) === 0 ? (
-            <div className="rounded-2xl border border-gray-200 bg-white">
-              <EmptyState
-                title={debouncedQ ? "Album tidak ditemukan di Collection" : "Collection masih kosong"}
-                description={
-                  debouncedQ
-                    ? "Coba kata kunci atau filter status lain."
-                    : "Tambahkan album dari halaman Catalog untuk mulai mencatat koleksimu."
-                }
-              />
-            </div>
+          <div className="rounded-2xl border border-gray-200 bg-white">
+            <EmptyState
+              icon={null}
+              title={debouncedQ ? "No matching albums in collection" : "Your collection is empty"}
+              description={
+                debouncedQ
+                  ? "Try a different search keyword or status filter."
+                  : "Add albums you own or have listened to. You can record the exact edition — format, country, and label — or just the album."
+              }
+              actionLabel={debouncedQ ? undefined : "Explore catalog"}
+              actionTo={debouncedQ ? undefined : "/catalog"}
+              secondaryActionLabel={debouncedQ ? undefined : "Switch to Wishlist"}
+              onSecondaryAction={debouncedQ ? undefined : () => handleTabChange("wishlist")}
+            />
+          </div>
           ) : (
             <>
               <div className="space-y-3">
@@ -244,16 +249,21 @@ export default function LibraryPage() {
               onRetry={() => wishlistQuery.refetch()}
             />
           ) : (wishlistQuery.data?.data.length ?? 0) === 0 ? (
-            <div className="rounded-2xl border border-gray-200 bg-white">
-              <EmptyState
-                title={debouncedQ ? "Album tidak ditemukan di Wishlist" : "Wishlist masih kosong"}
-                description={
-                  debouncedQ
-                    ? "Coba kata kunci pencarian lain."
-                    : "Simpan album yang ingin kamu beli atau dengarkan nanti dari Catalog."
-                }
-              />
-            </div>
+          <div className="rounded-2xl border border-gray-200 bg-white">
+            <EmptyState
+              icon={null}
+              title={debouncedQ ? "No matching albums in collection" : "Your collection is empty"}
+              description={
+                debouncedQ
+                  ? "Try a different search keyword or status filter."
+                  : "Add albums you own or have listened to. You can record the exact edition — format, country, and label — or just the album."
+              }
+              actionLabel={debouncedQ ? undefined : "Explore catalog"}
+              actionTo={debouncedQ ? undefined : "/catalog"}
+              secondaryActionLabel={debouncedQ ? undefined : "Switch to Wishlist"}
+              onSecondaryAction={debouncedQ ? undefined : () => handleTabChange("wishlist")}
+            />
+          </div>
           ) : (
             <>
               <div className="space-y-3">
