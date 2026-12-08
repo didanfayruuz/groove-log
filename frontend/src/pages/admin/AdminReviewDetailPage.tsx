@@ -137,11 +137,20 @@ export default function AdminReviewDetailPage() {
 
   if (reviewQuery.isError || !review) {
     return (
-      <div className="rounded-xl border border-gray-200 bg-white">
-        <ErrorState
-          message="Detail review tidak ditemukan atau gagal dimuat."
-          onRetry={() => reviewQuery.refetch()}
-        />
+      <div className="space-y-4">
+        <Link
+          to="/admin/reviews"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-sm font-semibold text-navy-900 hover:bg-gray-50"
+        >
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          <span>Kembali</span>
+        </Link>
+        <div className="rounded-xl border border-gray-200 bg-white">
+          <ErrorState
+            message="Detail review tidak ditemukan atau gagal dimuat."
+            onRetry={() => reviewQuery.refetch()}
+          />
+        </div>
       </div>
     );
   }

@@ -16,9 +16,11 @@ export default function AuthLayout({ title, subtitle, children }: AuthLayoutProp
 
   if (!isLoading && user) {
     const state = location.state as { from?: { pathname: string; search?: string } } | null;
+    const isStaff = user.role === "admin" || user.role === "moderator";
+    const defaultTarget = isStaff ? "/admin" : "/";
     const redirectTo = state?.from
       ? `${state.from.pathname}${state.from.search ?? ""}`
-      : "/";
+      : defaultTarget;
     return <Navigate to={redirectTo} replace />;
   }
 
