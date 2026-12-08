@@ -4,22 +4,12 @@ import { Eye, EyeOff } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
 import AuthLayout from "@/features/auth/components/AuthLayout";
+import SystemAlert from "@/components/shared/SystemAlert";
+import FieldError from "@/components/shared/FieldError";
 import { ApiError } from "@/services/api";
+import { getApiErrorMessage, INPUT_ERROR_CLASS } from "@/lib/validation";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-function getApiErrorMessage(err: unknown, fallback: string): string {
-  if (err instanceof ApiError) {
-    if (Array.isArray(err.details) && err.details.length > 0) {
-      const firstDetail = err.details[0] as { message?: unknown } | undefined;
-      if (typeof firstDetail?.message === "string" && firstDetail.message.trim()) {
-        return firstDetail.message;
-      }
-    }
-    return err.message;
-  }
-  return fallback;
-}
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -31,11 +21,15 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isSuspendedError, setIsSuspendedError] = useState(false);
+  const [emailError, setEmailError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
+    setEmailError(null);
+    setIsSuspendedError(false);
 
     const trimmedEmail = email.trim().toLowerCase();
     if (!trimmedEmail || !password) {
@@ -43,13 +37,17 @@ export default function LoginPage() {
       return;
     }
     if (!EMAIL_REGEX.test(trimmedEmail)) {
-      setError("Format email tidak valid.");
+      setEmailError("Enter a valid email address.");
       return;
     }
 
     setIsSubmitting(true);
     try {
-      await login({ email: trimmedEmail, password });
+      const loggedUser = await login({ email: trimmedEmail, password });
+      if (loggedUser.status === "suspended" || loggedUser.status === "banned") {
+        navigate("/suspended", { replace: true });
+        return;
+      }
       toast.success("Berhasil masuk!");
       const state = location.state as { from?: { pathname: string; search?: string } } | null;
       const redirectTo = state?.from
@@ -57,14 +55,26 @@ export default function LoginPage() {
         : "/";
       navigate(redirectTo, { replace: true });
     } catch (err) {
-      setError(getApiErrorMessage(err, "Terjadi kesalahan saat masuk. Coba lagi."));
+      if (
+        err instanceof ApiError &&
+        (err.code === "ACCOUNT_SUSPENDED" ||
+          err.code === "ACCOUNT_BANNED" ||
+          /suspend|ban/i.test(err.message))
+      ) {
+        setIsSuspendedError(true);
+        setError(
+          "Your account is suspended, so member actions are disabled. Contact the GrooveLog team if you think this is a mistake."
+        );
+      } else {
+        setError(getApiErrorMessage(err, "Email or password is incorrect. Please try again."));
+      }
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const inputClass =
-    "h-11 w-full rounded-lg border border-gray-200 bg-white px-3.5 text-sm text-navy-900 placeholder:text-slate-400 outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20";
+  const baseInputClass =
+    "h-11 w-full rounded-lg border bg-white px-3.5 text-sm text-navy-900 placeholder:text-slate-400 outline-none transition focus:ring-2";
 
   return (
     <AuthLayout
@@ -73,12 +83,13 @@ export default function LoginPage() {
     >
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         {error && (
-          <div
-            role="alert"
-            className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700"
-          >
-            {error}
-          </div>
+          <SystemAlert
+            variant={isSuspendedError ? "warning" : "error"}
+            title={isSuspendedError ? "Account suspended" : "Login failed"}
+            description={error}
+            actionLabel={isSuspendedError ? "Details" : undefined}
+            actionTo={isSuspendedError ? "/suspended" : undefined}
+          />
         )}
 
         <div className="space-y-1.5">
@@ -90,10 +101,18 @@ export default function LoginPage() {
             type="email"
             autoComplete="email"
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              if (emailError) setEmailError(null);
+            }}
             placeholder="name@email.com"
-            className={inputClass}
+            className={`${baseInputClass} ${
+              emailError || (error && !isSuspendedError)
+                ? INPUT_ERROR_CLASS
+                : "border-gray-200 focus:border-brand focus:ring-brand/20"
+            }`}
           />
+          <FieldError message={emailError} />
         </div>
 
         <div className="space-y-1.5">
@@ -109,7 +128,11 @@ export default function LoginPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="At least 8 characters"
-              className={`${inputClass} pr-10`}
+              className={`${baseInputClass} pr-10 ${
+                error && !isSuspendedError
+                  ? INPUT_ERROR_CLASS
+                  : "border-gray-200 focus:border-brand focus:ring-brand/20"
+              }`}
             />
             <button
               type="button"
@@ -133,15 +156,12 @@ export default function LoginPage() {
             <span>Remember me</span>
           </label>
 
-          <button
-            type="button"
-            onClick={() =>
-              toast.info("Fitur reset password belum tersedia. Hubungi admin jika lupa password.")
-            }
+          <Link
+            to="/forgot-password"
             className="font-medium text-brand hover:text-brand-dark"
           >
             Forgot password?
-          </button>
+          </Link>
         </div>
 
         <button

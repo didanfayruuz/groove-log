@@ -67,6 +67,7 @@ export interface User {
   displayName: string | null;
   avatarUrl: string | null;
   role: Role;
+  status?: "active" | "suspended" | "banned";
 }
 
 export interface LoginPayload {
