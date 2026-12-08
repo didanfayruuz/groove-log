@@ -59,13 +59,27 @@ export default function LoginPage() {
         );
         return;
       }
+      if (loginAs === "member" && isStaff) {
+        await logout().catch(() => undefined);
+        setError(
+          "This is an admin/moderator account. Switch to Admin to log in."
+        );
+        return;
+      }
 
       toast.success("Logged in successfully!");
       const state = location.state as { from?: { pathname: string; search?: string } } | null;
-      const defaultTarget = loginAs === "admin" ? "/admin" : "/";
-      const redirectTo = state?.from
+      const fromPath = state?.from
         ? `${state.from.pathname}${state.from.search ?? ""}`
-        : defaultTarget;
+        : null;
+      const redirectTo =
+        loginAs === "admin"
+          ? fromPath && fromPath.startsWith("/admin")
+            ? fromPath
+            : "/admin"
+          : fromPath && !fromPath.startsWith("/admin")
+            ? fromPath
+            : "/";
       navigate(redirectTo, { replace: true });
     } catch (err) {
       if (
@@ -93,6 +107,7 @@ export default function LoginPage() {
     <AuthLayout
       title="Welcome back!"
       subtitle="Your collection, reviews, and wishlist are waiting"
+      disableAutoRedirect={isSubmitting}
     >
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         {error && (
@@ -125,8 +140,8 @@ export default function LoginPage() {
                   }}
                   aria-pressed={active}
                   className={`h-10 rounded-lg border text-sm transition ${active
-                      ? "border-brand bg-brand/5 font-semibold text-brand"
-                      : "border-gray-200 bg-white font-medium text-slate-600 hover:border-gray-300 hover:text-navy-900"
+                    ? "border-brand bg-brand/5 font-semibold text-brand"
+                    : "border-gray-200 bg-white font-medium text-slate-600 hover:border-gray-300 hover:text-navy-900"
                     }`}
                 >
                   {option.label}
@@ -151,8 +166,8 @@ export default function LoginPage() {
             }}
             placeholder="name@email.com"
             className={`${baseInputClass} ${emailError || (error && !isSuspendedError)
-                ? INPUT_ERROR_CLASS
-                : "border-gray-200 focus:border-brand focus:ring-brand/20"
+              ? INPUT_ERROR_CLASS
+              : "border-gray-200 focus:border-brand focus:ring-brand/20"
               }`}
           />
           <FieldError message={emailError} />
@@ -172,8 +187,8 @@ export default function LoginPage() {
               onChange={(e) => setPassword(e.target.value)}
               placeholder="At least 8 characters"
               className={`${baseInputClass} pr-10 ${error && !isSuspendedError
-                  ? INPUT_ERROR_CLASS
-                  : "border-gray-200 focus:border-brand focus:ring-brand/20"
+                ? INPUT_ERROR_CLASS
+                : "border-gray-200 focus:border-brand focus:ring-brand/20"
                 }`}
             />
             <button
@@ -215,12 +230,14 @@ export default function LoginPage() {
         </button>
       </form>
 
-      <p className="text-center text-sm text-slate-500">
-        New to GrooveLog?{" "}
-        <Link to="/register" className="font-semibold text-brand hover:text-brand-dark">
-          Sign up now
-        </Link>
-      </p>
+      {loginAs === "member" && (
+        <p className="text-center text-sm text-slate-500">
+          New to GrooveLog?{" "}
+          <Link to="/register" className="font-semibold text-brand hover:text-brand-dark">
+            Sign up now
+          </Link>
+        </p>
+      )}
     </AuthLayout>
   );
 }

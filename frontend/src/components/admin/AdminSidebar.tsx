@@ -31,7 +31,7 @@ export default function AdminSidebar() {
   };
 
   return (
-    <aside className="flex w-full shrink-0 flex-col justify-between bg-[#0F172A] text-slate-300 md:w-60">
+    <aside className="flex w-full shrink-0 flex-col justify-between bg-[#0F172A] text-slate-300 md:sticky md:top-0 md:h-screen md:w-60">
       <div>
         {/* Brand + ADMIN pill matching Admin SVG */}
         <div className="flex items-center justify-between gap-2 px-5 pb-4 pt-5">

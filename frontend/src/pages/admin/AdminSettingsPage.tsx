@@ -1,10 +1,12 @@
 import { useState } from "react";
-import { Bell, Lock, ShieldCheck } from "lucide-react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Bell } from "lucide-react";
 import { toast } from "sonner";
 import UserAvatar from "@/components/shared/UserAvatar";
 import { useAuth } from "@/context/AuthContext";
 import { useAdminPermissions } from "@/features/admin/useAdminMe";
-import AuditLogTable from "@/components/admin/AuditLogTable";
+import { ApiError, profileApi } from "@/services/api";
+import type { UpdateProfilePayload } from "@/types/api";
 
 function ToggleRow({
   label,
@@ -34,14 +36,23 @@ function ToggleRow({
 }
 
 export default function AdminSettingsPage() {
+  const queryClient = useQueryClient();
   const { user: authUser } = useAuth();
-  const { user: adminUser, permissions } = useAdminPermissions();
+  const { user: adminUser } = useAdminPermissions();
 
-  // State preferensi UI sesuai desain Settings PNG
-  const [displayName, setDisplayName] = useState(
-    adminUser?.displayName ?? authUser?.displayName ?? "Admin GrooveLog"
-  );
-  const [email, setEmail] = useState(authUser?.email ?? "admin@groovelog.app");
+  const [draftDisplayName, setDraftDisplayName] = useState<string | null>(null);
+  const [draftUsername, setDraftUsername] = useState<string | null>(null);
+  const [draftAvatarUrl, setDraftAvatarUrl] = useState<string | null>(null);
+  const [profileError, setProfileError] = useState<string | null>(null);
+
+  const displayName =
+    draftDisplayName ?? adminUser?.displayName ?? authUser?.displayName ?? "";
+  const username =
+    draftUsername ?? adminUser?.username ?? authUser?.username ?? "";
+  const email = authUser?.email ?? "";
+  const avatarUrl =
+    draftAvatarUrl ?? adminUser?.avatarUrl ?? authUser?.avatarUrl ?? "";
+
   const [autoHideThreshold, setAutoHideThreshold] = useState("3");
   const [requireNote, setRequireNote] = useState(true);
   const [autoFlagKeywords, setAutoFlagKeywords] = useState(true);
@@ -52,12 +63,57 @@ export default function AdminSettingsPage() {
   const [notifDaily, setNotifDaily] = useState(false);
   const [notifSuspended, setNotifSuspended] = useState(true);
 
+  const updateProfileMutation = useMutation({
+    mutationFn: (payload: UpdateProfilePayload) => profileApi.updateMe(payload),
+    onSuccess: (updated) => {
+      setDraftDisplayName(null);
+      setDraftUsername(null);
+      setDraftAvatarUrl(null);
+      setProfileError(null);
+      queryClient.setQueryData(["profile", updated.username], updated);
+      queryClient.invalidateQueries({ queryKey: ["auth", "me"] });
+      queryClient.invalidateQueries({ queryKey: ["admin", "me"] });
+      queryClient.invalidateQueries({ queryKey: ["profile"] });
+      toast.success("Profil admin berhasil diperbarui!");
+    },
+    onError: (err) => {
+      const msg = err instanceof ApiError ? err.message : "Gagal memperbarui profil admin.";
+      setProfileError(msg);
+      toast.error(msg);
+    },
+  });
+
   const handleSave = () => {
-    // TODO: Sambungkan ke endpoint PATCH /api/admin/settings bila tersedia di backend
-    toast.success("Preferensi admin disimpan secara lokal pada sesi ini.");
+    setProfileError(null);
+    const trimmedDisplay = displayName.trim();
+    const trimmedUsername = username.trim().toLowerCase();
+    const trimmedAvatar = avatarUrl.trim();
+
+    if (!trimmedDisplay) {
+      setProfileError("Nama tampilan wajib diisi.");
+      return;
+    }
+    if (!/^[a-z0-9_]{3,30}$/.test(trimmedUsername)) {
+      setProfileError("Username harus 3–30 karakter (huruf kecil, angka, atau underscore).");
+      return;
+    }
+    if (trimmedAvatar && !/^https?:\/\/\S+$/i.test(trimmedAvatar)) {
+      setProfileError("URL foto profil harus diawali http:// atau https://.");
+      return;
+    }
+
+    updateProfileMutation.mutate({
+      displayName: trimmedDisplay,
+      username: trimmedUsername,
+      avatarUrl: trimmedAvatar || null,
+    });
   };
 
   const handleReset = () => {
+    setDraftDisplayName(null);
+    setDraftUsername(null);
+    setDraftAvatarUrl(null);
+    setProfileError(null);
     setAutoHideThreshold("3");
     setRequireNote(true);
     setAutoFlagKeywords(true);
@@ -66,7 +122,7 @@ export default function AdminSettingsPage() {
     setNotifFlagged(true);
     setNotifDaily(false);
     setNotifSuspended(true);
-    toast.info("Pengaturan dikembalikan ke nilai awal.");
+    toast.info("Perubahan dibatalkan.");
   };
 
   return (
@@ -74,7 +130,7 @@ export default function AdminSettingsPage() {
       <div>
         <h1 className="text-2xl font-bold text-navy-900">Pengaturan Admin</h1>
         <p className="mt-1 text-sm text-slate-600">
-          Kelola profil staf, preferensi moderasi, notifikasi, dan audit log sistem.
+          Kelola profil staf, preferensi moderasi, dan notifikasi sistem.
         </p>
       </div>
 
@@ -82,55 +138,119 @@ export default function AdminSettingsPage() {
         {/* Kiri: Profil Admin + Preferensi Moderasi */}
         <div className="space-y-6 lg:col-span-2">
           <section className="rounded-xl border border-gray-200 bg-white p-6 shadow-xs">
-            <h2 className="text-base font-bold text-navy-900">Profil Admin</h2>
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-base font-bold text-navy-900">Profil Admin</h2>
+              <button
+                type="button"
+                onClick={handleSave}
+                disabled={updateProfileMutation.isPending}
+                className="rounded-lg bg-amber-500 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-amber-600 disabled:opacity-60"
+              >
+                {updateProfileMutation.isPending ? "Menyimpan..." : "Simpan profil"}
+              </button>
+            </div>
+
+            {profileError && (
+              <div
+                role="alert"
+                className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700"
+              >
+                {profileError}
+              </div>
+            )}
 
             <div className="mt-4 flex items-center gap-4">
               <UserAvatar
-                username={adminUser?.username ?? "admin"}
+                username={username || "admin"}
                 displayName={displayName}
-                avatarUrl={adminUser?.avatarUrl}
+                avatarUrl={avatarUrl || null}
                 size="lg"
                 className="bg-amber-500 text-navy-950"
               />
               <div>
-                <p className="text-sm font-semibold text-navy-900">
-                  @{adminUser?.username ?? authUser?.username}
-                </p>
+                <p className="text-sm font-semibold text-navy-900">@{username || "admin"}</p>
                 <p className="text-xs capitalize text-slate-500">
                   Role: {adminUser?.role ?? authUser?.role}
                 </p>
-                <button
-                  type="button"
-                  onClick={() =>
-                    toast.info("Ubah foto profil tersedia di halaman /profile.")
-                  }
-                  className="mt-1.5 text-xs font-semibold text-amber-600 hover:underline"
-                >
-                  Ubah foto
-                </button>
               </div>
             </div>
 
             <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label className="mb-1.5 block text-xs font-semibold uppercase text-slate-500">
+                <label
+                  htmlFor="admin-display-name"
+                  className="mb-1.5 block text-xs font-semibold uppercase text-slate-500"
+                >
                   Nama Tampilan
                 </label>
                 <input
+                  id="admin-display-name"
                   type="text"
+                  maxLength={60}
                   value={displayName}
-                  onChange={(e) => setDisplayName(e.target.value)}
+                  onChange={(e) => setDraftDisplayName(e.target.value)}
                   className="h-10 w-full rounded-lg border border-gray-200 px-3 text-sm outline-none focus:border-amber-500"
                 />
               </div>
+
               <div>
-                <label className="mb-1.5 block text-xs font-semibold uppercase text-slate-500">
-                  Email
+                <label
+                  htmlFor="admin-username"
+                  className="mb-1.5 block text-xs font-semibold uppercase text-slate-500"
+                >
+                  Username
                 </label>
                 <input
+                  id="admin-username"
+                  type="text"
+                  maxLength={30}
+                  value={username}
+                  onChange={(e) => setDraftUsername(e.target.value)}
+                  className="h-10 w-full rounded-lg border border-gray-200 px-3 text-sm outline-none focus:border-amber-500"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="admin-email"
+                  className="mb-1.5 block text-xs font-semibold uppercase text-slate-500"
+                >
+                  Email (Read-only)
+                </label>
+                <input
+                  id="admin-email"
                   type="email"
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  disabled
+                  className="h-10 w-full cursor-not-allowed rounded-lg border border-gray-200 bg-gray-50 px-3 text-sm text-slate-500"
+                />
+              </div>
+
+              <div>
+                <div className="mb-1.5 flex items-center justify-between">
+                  <label
+                    htmlFor="admin-avatar-url"
+                    className="block text-xs font-semibold uppercase text-slate-500"
+                  >
+                    URL Foto Profil
+                  </label>
+                  {avatarUrl && (
+                    <button
+                      type="button"
+                      onClick={() => setDraftAvatarUrl("")}
+                      className="text-[11px] font-semibold text-red-600 hover:underline"
+                    >
+                      Hapus foto
+                    </button>
+                  )}
+                </div>
+                <input
+                  id="admin-avatar-url"
+                  type="url"
+                  maxLength={500}
+                  value={avatarUrl}
+                  onChange={(e) => setDraftAvatarUrl(e.target.value)}
+                  placeholder="https://example.com/avatar.jpg"
                   className="h-10 w-full rounded-lg border border-gray-200 px-3 text-sm outline-none focus:border-amber-500"
                 />
               </div>
@@ -214,49 +334,31 @@ export default function AdminSettingsPage() {
             </div>
           </section>
 
-          <section className="space-y-3 rounded-xl border border-gray-200 bg-white p-5 shadow-xs">
-            <div className="flex items-center gap-2">
-              <Lock className="h-4 w-4 text-navy-900" />
-              <h2 className="text-base font-bold text-navy-900">Keamanan</h2>
-            </div>
+          <section className="space-y-4 rounded-xl border border-gray-200 bg-white p-5 shadow-xs">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+              KEAMANAN
+            </h2>
 
-            <div className="rounded-lg bg-slate-50 p-3 text-xs text-slate-600">
-              <p>Password terakhir diubah: 30 hari lalu</p>
-              <p className="mt-1 flex items-center gap-1.5 font-semibold text-emerald-700">
-                <ShieldCheck className="h-3.5 w-3.5" />
-                <span>Status 2FA: Terlindungi Cookie HttpOnly</span>
-              </p>
-            </div>
+            <p className="text-xs text-slate-500">Password terakhir diubah 12 Nov 2026</p>
 
             <button
               type="button"
               onClick={() =>
                 toast.info("Fitur ganti password mengikuti alur akun di sistem Auth.")
               }
-              className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-navy-900 hover:bg-gray-50"
+              className="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm font-semibold text-navy-950 transition hover:bg-gray-50"
             >
               Ganti password
             </button>
 
-            {/* Ringkasan permission dari GET /api/admin/me */}
-            <div className="border-t border-gray-100 pt-3">
-              <p className="text-[11px] font-semibold uppercase text-slate-500">
-                Hak Akses Sesi Aktif
-              </p>
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {Object.entries(permissions).map(([key, allowed]) => (
-                  <span
-                    key={key}
-                    className={`rounded px-2 py-0.5 text-[11px] font-medium ${
-                      allowed
-                        ? "bg-emerald-50 text-emerald-700"
-                        : "bg-slate-100 text-slate-400 line-through"
-                    }`}
-                  >
-                    {key}
-                  </span>
-                ))}
+            <div className="flex items-center justify-between gap-3 border-t border-gray-100 pt-4">
+              <div>
+                <p className="text-sm font-medium text-navy-950">Autentikasi dua faktor</p>
+                <p className="text-xs text-slate-400">Aktif sejak 03 Des 2026</p>
               </div>
+              <span className="shrink-0 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
+                Aktif
+              </span>
             </div>
           </section>
         </div>
@@ -265,7 +367,7 @@ export default function AdminSettingsPage() {
       {/* Footer Sticky Action Bar */}
       <div className="flex flex-col items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white px-5 py-4 shadow-xs sm:flex-row">
         <p className="text-xs font-medium text-slate-600">
-          Perubahan langsung berlaku untuk semua moderator
+          Profil admin tersimpan langsung ke database GrooveLog
         </p>
         <div className="flex items-center gap-2.5">
           <button
@@ -278,15 +380,13 @@ export default function AdminSettingsPage() {
           <button
             type="button"
             onClick={handleSave}
-            className="rounded-lg bg-amber-500 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-600"
+            disabled={updateProfileMutation.isPending}
+            className="rounded-lg bg-amber-500 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-600 disabled:opacity-60"
           >
-            Simpan perubahan
+            {updateProfileMutation.isPending ? "Menyimpan..." : "Simpan perubahan"}
           </button>
         </div>
       </div>
-
-      {/* Extension non-destruktif dari desain Settings PNG untuk memenuhi kebutuhan Audit Log pada roadmap */}
-      <AuditLogTable />
     </div>
   );
 }
