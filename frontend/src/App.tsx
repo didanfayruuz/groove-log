@@ -9,6 +9,7 @@ import RegisterPage from "@/pages/RegisterPage";
 import ExplorePage from "@/pages/ExplorePage";
 import ProfilePage from "@/pages/ProfilePage";
 import LibraryPage from "@/pages/LibraryPage";
+import AlbumDetailPage from "@/pages/AlbumDetailPage";
 
 const Placeholder = ({ name }: { name: string }) => (
   <h1 className="text-2xl font-bold">{name}</h1>
@@ -26,7 +27,7 @@ export default function App() {
           {/* Publik */}
           <Route path="/" element={<ExplorePage />} />
           <Route path="/catalog" element={<CatalogPage />} />
-          <Route path="/albums/:id" element={<Placeholder name="Album Detail" />} />
+          <Route path="/albums/:id" element={<AlbumDetailPage />} />
           <Route path="/community" element={<Placeholder name="Community" />} />
           <Route path="/users/:username" element={<Placeholder name="Public Profile" />} />
 
