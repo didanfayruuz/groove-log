@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://groovelog-api.onrender.com*"
+      "destination": "https://groovelog-api.onrender.com/api/:path*"
     },
     {
       "source": "/(.*)",
