@@ -15,6 +15,7 @@ import LibraryPage from "@/pages/LibraryPage";
 import NotFoundPage from "@/pages/NotFoundPage";
 import AccessDeniedPage from "@/pages/AccessDeniedPage";
 import AccountSuspendedPage from "@/pages/AccountSuspendedPage";
+import AdminRoutes from "@/routes/adminRoutes";
 
 const Placeholder = ({ name }: { name: string }) => (
   <h1 className="text-2xl font-bold">{name}</h1>
@@ -47,11 +48,6 @@ export default function App() {
           <Route element={<ProtectedRoute />}>
             <Route path="/library" element={<LibraryPage />} />
             <Route path="/profile" element={<ProfilePage />} />
-          </Route>
-
-          {/* Admin / moderator */}
-          <Route element={<AdminRoute />}>
-            <Route path="/admin" element={<Placeholder name="Admin Portal" />} />
           </Route>
 
           {/* System / Error pages */}
