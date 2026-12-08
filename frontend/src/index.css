@@ -138,3 +138,44 @@
     @apply font-sans;
   }
 }
+
+/* Added by C-1: BrandLoadingScreen animations */
+@keyframes groovelog-progress {
+  0% {
+    transform: translateX(-100%);
+  }
+  50% {
+    transform: translateX(100%);
+  }
+  100% {
+    transform: translateX(250%);
+  }
+}
+
+@keyframes groovelog-dot-pulse {
+  0%,
+  80%,
+  100% {
+    opacity: 0.35;
+    transform: scaleX(0.85);
+  }
+  40% {
+    opacity: 1;
+    transform: scaleX(1.1);
+  }
+}
+
+.animate-groovelog-progress {
+  animation: groovelog-progress 1.4s ease-in-out infinite;
+}
+
+.animate-groovelog-dot {
+  animation: groovelog-dot-pulse 1.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-groovelog-progress,
+  .animate-groovelog-dot {
+    animation: none;
+  }
+}
