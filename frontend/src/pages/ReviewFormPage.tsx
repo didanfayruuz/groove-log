@@ -105,7 +105,6 @@ export default function ReviewFormPage() {
   const initialValues: ReviewFormValues = {
     rating: existingReview?.rating ?? 0,
     body: existingReview?.body ?? "",
-    visibility: existingReview?.visibility ?? "public",
   };
 
   const handleSave = async (values: ReviewFormValues) => {
@@ -118,7 +117,7 @@ export default function ReviewFormPage() {
         payload: {
           rating: values.rating,
           body: trimmedBody === "" ? null : trimmedBody,
-          visibility: values.visibility,
+          visibility: "public",
         },
       });
       toast.success("Review saved");
