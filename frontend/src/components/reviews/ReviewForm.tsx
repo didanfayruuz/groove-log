@@ -9,12 +9,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import type { Visibility } from "@/types/api";
 
 export interface ReviewFormValues {
   rating: number;
   body: string;
-  visibility: Visibility;
 }
 
 interface ReviewFormProps {
@@ -44,9 +42,6 @@ export default function ReviewForm({
 }: ReviewFormProps) {
   const [rating, setRating] = useState<number>(initialValues.rating);
   const [body, setBody] = useState<string>(initialValues.body);
-  const [visibility, setVisibility] = useState<Visibility>(
-    initialValues.visibility
-  );
   const [ratingError, setRatingError] = useState<string>("");
   const [bodyError, setBodyError] = useState<string>("");
   const [discardDialogOpen, setDiscardDialogOpen] = useState<boolean>(false);
@@ -57,8 +52,7 @@ export default function ReviewForm({
 
   const isDirty =
     rating !== initialValues.rating ||
-    body !== initialValues.body ||
-    visibility !== initialValues.visibility;
+    body !== initialValues.body;
 
   const displayedRatingError = ratingError || serverFieldErrors?.rating || "";
   const displayedBodyError = bodyError || serverFieldErrors?.body || "";
@@ -91,7 +85,7 @@ export default function ReviewForm({
       return;
     }
 
-    onSubmit({ rating, body, visibility });
+    onSubmit({ rating, body });
   };
 
   const handleCancelClick = () => {
@@ -180,33 +174,6 @@ export default function ReviewForm({
             </span>
           </div>
           <FieldError message={displayedBodyError} />
-        </div>
-
-        {/* Visibility Toggle */}
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-          <div className="inline-flex rounded-lg border border-gray-300 bg-page p-0.5">
-            {(["public", "private"] as const).map((v) => {
-              const active = visibility === v;
-              return (
-                <button
-                  key={v}
-                  type="button"
-                  disabled={isHidden || isSubmitting}
-                  onClick={() => setVisibility(v)}
-                  className={`rounded-md px-3 py-1.5 text-xs font-semibold capitalize transition ${
-                    active
-                      ? "bg-white text-brand shadow-sm"
-                      : "text-slate-600 hover:text-navy-900"
-                  }`}
-                >
-                  {v}
-                </button>
-              );
-            })}
-          </div>
-          <p className="text-xs text-slate-600">
-            Private reviews are only visible to you.
-          </p>
         </div>
 
         <p className="mt-4 text-xs text-slate-600">
