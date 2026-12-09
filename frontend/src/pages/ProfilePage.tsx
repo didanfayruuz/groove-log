@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Camera,
+  ChevronDown,
   Heart,
   Lock,
   LogOut,
@@ -208,7 +209,6 @@ export default function ProfilePage() {
       <section className="rounded-2xl border border-gray-200 bg-white p-6 shadow-xs sm:p-7">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
-            {/* Avatar + tombol shortcut kamera untuk pemilik */}
             <div className="relative w-fit shrink-0">
               <UserAvatar
                 username={profile.username}
@@ -262,7 +262,7 @@ export default function ProfilePage() {
             </div>
           </div>
 
-          {/* Action Buttons (kanan atas) */}
+          {/* Action Buttons */}
           <div className="flex shrink-0 flex-wrap items-center gap-2.5">
             {profile.isOwner ? (
               <>
@@ -317,7 +317,7 @@ export default function ProfilePage() {
           </div>
         </div>
 
-        {/* Statistik (hanya jika akses full) */}
+        {/* Statistik */}
         {canViewContent && profile.stats && (
           <div className="mt-6 grid grid-cols-2 gap-4 border-t border-gray-100 pt-5 sm:flex sm:flex-wrap sm:gap-10">
             <div>
@@ -376,12 +376,13 @@ export default function ProfilePage() {
           </p>
         </section>
       ) : (
-        /* Layout 2 Kolom sesuai Figma: Kiri (Tabs & Konten), Kanan (Top Genres) */
+        /* Layout 2 Kolom: Kiri (Tabs & Konten), Kanan (Top Genres) */
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
           {/* Kolom Kiri: Tabs & Daftar Konten */}
           <div className="space-y-5 lg:col-span-8">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200">
-              <div className="flex items-center gap-6">
+            {/* Tinggi baris tab dikunci (min-h-[46px] items-end) agar tidak naik-turun saat pindah tab */}
+            <div className="flex min-h-11.5 flex-wrap items-end justify-between gap-3 border-b border-gray-200">
+              <div className="flex items-center gap-7">
                 {(
                   [
                     { key: "reviews", label: "Reviews" },
@@ -395,7 +396,7 @@ export default function ProfilePage() {
                     key={tab.key}
                     type="button"
                     onClick={() => setActiveTab(tab.key)}
-                    className={`-mb-px border-b-2 pb-3 text-sm font-semibold transition ${
+                    className={`-mb-px border-b-2 pb-3.5 text-sm font-semibold transition ${
                       activeTab === tab.key
                         ? "border-brand text-navy-950"
                         : "border-transparent text-slate-500 hover:text-navy-950"
@@ -406,30 +407,41 @@ export default function ProfilePage() {
                 ))}
               </div>
 
-              {activeTab === "reviews" && (
-                <div className="flex items-center gap-2 pb-2.5">
-                  <label
-                    htmlFor="profile-review-sort"
-                    className="text-xs font-medium text-slate-500"
-                  >
-                    Sort:
-                  </label>
+              <div
+                aria-hidden={activeTab !== "reviews"}
+                className={`flex items-center gap-2 pb-2 ${
+                  activeTab !== "reviews" ? "invisible pointer-events-none" : ""
+                }`}
+              >
+                <label
+                  htmlFor="profile-review-sort"
+                  className="text-xs font-medium text-slate-500"
+                >
+                  Sort:
+                </label>
+                <div className="relative">
                   <select
                     id="profile-review-sort"
                     aria-label="Sort reviews"
+                    tabIndex={activeTab === "reviews" ? 0 : -1}
                     value={reviewSort}
                     onChange={(e) => {
                       setReviewSort(e.target.value as ReviewListParams["sort"]);
                       setReviewPage(1);
                     }}
-                    className="rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-navy-900 outline-none focus:border-brand"
+                    className="h-9 cursor-pointer appearance-none rounded-lg border border-slate-200 bg-white pl-3.5 pr-9 text-xs font-medium text-navy-900 shadow-xs outline-none transition hover:border-slate-300 focus:border-brand focus:ring-2 focus:ring-brand/20"
                   >
                     <option value="newest">Recent First</option>
                     <option value="highest">Highest Rated</option>
                     <option value="lowest">Lowest Rated</option>
                   </select>
+                  <ChevronDown
+                    size={14}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
+                  />
                 </div>
-              )}
+              </div>
             </div>
 
             {/* Tab 1: Reviews */}
@@ -655,7 +667,7 @@ export default function ProfilePage() {
               </div>
             )}
 
-            {/* Tab 3: Wishlist (khusus pemilik) */}
+            {/* Tab 3: Wishlist */}
             {activeTab === "wishlist" && showWishlistTab && (
               <div>
                 {wishlistQuery.isLoading ? (
@@ -722,8 +734,8 @@ export default function ProfilePage() {
             )}
           </div>
 
-          {/* Kolom Kanan: Sidebar Top Genres */}
-          <aside className="rounded-2xl border border-gray-200 bg-white p-6 shadow-xs lg:sticky lg:top-24 lg:col-span-4">
+          {/* Kolom Kanan: Sidebar Top Genres (diam di tempat, tidak sticky saat scroll) */}
+          <aside className="rounded-2xl border border-gray-200 bg-white p-6 shadow-xs lg:col-span-4">
             <h2 className="mb-4 text-base font-bold text-navy-950">Top Genres</h2>
             {profile.topGenres && profile.topGenres.length > 0 ? (
               <ul className="space-y-3.5 text-sm">

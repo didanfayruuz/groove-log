@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { ChevronDown } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { ApiError } from "@/services/api";
 import Pagination from "@/components/shared/Pagination";
@@ -70,7 +71,7 @@ export default function AlbumDetailPage({
   if (isError) {
     if (error instanceof ApiError && error.status === 404) {
       return (
-        <div className="rounded-xl border border-gray-300 bg-white p-10 text-center shadow-sm">
+        <div className="rounded-xl border border-slate-200 bg-white p-10 text-center shadow-xs">
           <h1 className="text-2xl font-bold text-navy-900">Album not found</h1>
           <p className="mt-2 text-sm text-slate-600">
             The album you are looking for could not be found.
@@ -120,15 +121,15 @@ export default function AlbumDetailPage({
   };
 
   const handleWriteReview = () => {
-  if (!user) {
-    setLoginPromptTitle("Log in to write a review");
-    return;
-  }
-  if (onWriteReview) {
-    onWriteReview();
-    return;
-  }
-  navigate(`/albums/${album.id}/review`);
+    if (!user) {
+      setLoginPromptTitle("Log in to write a review");
+      return;
+    }
+    if (onWriteReview) {
+      onWriteReview();
+      return;
+    }
+    navigate(`/albums/${album.id}/review`);
   };
 
   const handleLikeReview = (review: Review) => {
@@ -159,10 +160,10 @@ export default function AlbumDetailPage({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-6">
       {/* Breadcrumb */}
-      <nav className="flex items-center gap-2 text-sm text-slate-600">
-        <Link to="/catalog" className="hover:text-brand">
+      <nav className="flex items-center gap-2 text-sm text-slate-500">
+        <Link to="/catalog" className="transition hover:text-brand">
           Catalog
         </Link>
         <span>/</span>
@@ -195,27 +196,35 @@ export default function AlbumDetailPage({
         <section className="space-y-4 lg:col-span-7">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-lg font-bold text-navy-900">Reviews</h2>
-            <select
-              value={reviewSort}
-              onChange={(e) => {
-                setReviewSort(
-                  e.target.value as NonNullable<ReviewListParams["sort"]>
-                );
-                setReviewPage(1);
-              }}
-              aria-label="Sort reviews"
-              className="h-9 rounded-lg border border-gray-300 bg-white px-3 text-sm text-navy-900 outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
-            >
-              <option value="newest">Sort: Newest</option>
-              <option value="highest">Sort: Highest</option>
-              <option value="lowest">Sort: Lowest</option>
-            </select>
+
+            <div className="relative">
+              <select
+                value={reviewSort}
+                onChange={(e) => {
+                  setReviewSort(
+                    e.target.value as NonNullable<ReviewListParams["sort"]>
+                  );
+                  setReviewPage(1);
+                }}
+                aria-label="Sort reviews"
+                className="h-9 cursor-pointer appearance-none rounded-lg border border-slate-200 bg-white pl-3.5 pr-9 text-sm font-medium text-navy-900 shadow-xs outline-none transition hover:border-slate-300 focus:border-brand focus:ring-2 focus:ring-brand/20"
+              >
+                <option value="newest">Sort: Newest</option>
+                <option value="highest">Sort: Highest</option>
+                <option value="lowest">Sort: Lowest</option>
+              </select>
+              <ChevronDown
+                size={15}
+                aria-hidden="true"
+                className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
+              />
+            </div>
           </div>
 
           {reviewsQuery.isLoading ? (
             <div className="space-y-3">
-              <div className="h-32 animate-pulse rounded-xl border border-gray-300 bg-white" />
-              <div className="h-32 animate-pulse rounded-xl border border-gray-300 bg-white" />
+              <div className="h-32 animate-pulse rounded-xl border border-slate-200 bg-white" />
+              <div className="h-32 animate-pulse rounded-xl border border-slate-200 bg-white" />
             </div>
           ) : reviewsQuery.isError ? (
             <ErrorState
@@ -223,7 +232,7 @@ export default function AlbumDetailPage({
               onRetry={() => void reviewsQuery.refetch()}
             />
           ) : reviews.length === 0 ? (
-            <div className="rounded-xl border border-gray-300 bg-white shadow-sm">
+            <div className="rounded-xl border border-slate-200 bg-white shadow-xs">
               <EmptyState
                 title="No reviews yet"
                 description="No reviews yet. Be the first to review this album."

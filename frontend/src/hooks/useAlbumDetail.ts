@@ -10,12 +10,48 @@ import {
 import type {
   AddCollectionPayload,
   AlbumLibraryStatus,
+  CollectionItem,
   Paginated,
   ReportReasonCategory,
   Review,
   ReviewListParams,
   UpdateCollectionPayload,
 } from "@/types/api";
+
+function normalizeLibraryStatus(raw: unknown): AlbumLibraryStatus {
+  const obj = (raw ?? {}) as Record<string, unknown>;
+  const collectionItem =
+    (obj.collectionItem as CollectionItem | null | undefined) ??
+    (obj.collection as CollectionItem | null | undefined) ??
+    null;
+
+  const wishlistObj =
+    (obj.wishlistItem as { id?: string } | null | undefined) ??
+    (obj.wishlist as { id?: string } | null | undefined) ??
+    null;
+
+  const wishlistItemId =
+    (typeof obj.wishlistItemId === "string" && obj.wishlistItemId) ||
+    (typeof wishlistObj?.id === "string" && wishlistObj.id) ||
+    null;
+
+  const inCollection =
+    typeof obj.inCollection === "boolean"
+      ? obj.inCollection
+      : Boolean(collectionItem);
+
+  const inWishlist =
+    typeof obj.inWishlist === "boolean"
+      ? obj.inWishlist
+      : Boolean(wishlistItemId);
+
+  return {
+    inCollection,
+    collectionItem,
+    inWishlist,
+    wishlistItemId,
+  };
+}
 
 export function useAlbumDetail(albumId: string) {
   return useQuery({
@@ -27,7 +63,7 @@ export function useAlbumDetail(albumId: string) {
 
 export function useAlbumReviews(albumId: string, params: ReviewListParams) {
   return useQuery({
-    queryKey: ["album-reviews", albumId, params.sort, params.page],
+    queryKey: ["album-reviews", albumId, params.sort, params.page, params.limit],
     queryFn: () => reviewsApi.listByAlbum(albumId, params),
     enabled: Boolean(albumId),
   });
@@ -36,7 +72,31 @@ export function useAlbumReviews(albumId: string, params: ReviewListParams) {
 export function useMyLibraryStatus(albumId: string, enabled: boolean) {
   return useQuery({
     queryKey: ["my-library", albumId],
-    queryFn: () => libraryApi.albumStatus(albumId),
+    queryFn: async (): Promise<AlbumLibraryStatus> => {
+      try {
+        const res = await libraryApi.albumStatus(albumId);
+        return normalizeLibraryStatus(res);
+      } catch (err) {
+        // Fallback aman jika endpoint status belum tersedia (404)
+        if (err instanceof ApiError && err.status === 404) {
+          const [colRes, wishRes] = await Promise.all([
+            libraryApi.listCollection({ limit: 100 }).catch(() => null),
+            libraryApi.listWishlist({ limit: 100 }).catch(() => null),
+          ]);
+          const foundCol =
+            colRes?.data.find((c) => c.album.id === albumId) ?? null;
+          const foundWish =
+            wishRes?.data.find((w) => w.album.id === albumId) ?? null;
+          return {
+            inCollection: Boolean(foundCol),
+            collectionItem: foundCol,
+            inWishlist: Boolean(foundWish),
+            wishlistItemId: foundWish?.id ?? null,
+          };
+        }
+        throw err;
+      }
+    },
     enabled: Boolean(albumId) && enabled,
   });
 }
@@ -53,34 +113,66 @@ export function useToggleWishlist(albumId: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (status: AlbumLibraryStatus | undefined) => {
-      if (status?.inWishlist && status.wishlistItemId) {
-        await libraryApi.removeWishlist(status.wishlistItemId);
-        return false;
+    mutationFn: async (
+      status: AlbumLibraryStatus | undefined
+    ): Promise<{ added: boolean; wishlistItemId: string | null }> => {
+      if (status?.inWishlist) {
+        let targetId = status.wishlistItemId;
+        // Jika wishlistItemId belum sempat terisi, cari berdasarkan albumId
+        if (!targetId) {
+          const list = await libraryApi.listWishlist({ limit: 100 });
+          targetId =
+            list.data.find((w) => w.album.id === albumId)?.id ?? null;
+        }
+        if (targetId) {
+          await libraryApi.removeWishlist(targetId);
+          return { added: false, wishlistItemId: null };
+        }
       }
-      await libraryApi.addWishlist(albumId);
-      return true;
+
+      const created = await libraryApi.addWishlist(albumId);
+      return { added: true, wishlistItemId: created?.id ?? null };
     },
-    onMutate: async () => {
+    onMutate: async (status) => {
       await queryClient.cancelQueries({ queryKey: ["my-library", albumId] });
       const prev = queryClient.getQueryData<AlbumLibraryStatus>([
         "my-library",
         albumId,
       ]);
-      if (prev) {
-        queryClient.setQueryData<AlbumLibraryStatus>(["my-library", albumId], {
-          ...prev,
-          inWishlist: !prev.inWishlist,
-        });
-      }
+      const currentlyInWishlist = Boolean(
+        prev?.inWishlist ?? status?.inWishlist
+      );
+
+      queryClient.setQueryData<AlbumLibraryStatus>(["my-library", albumId], {
+        inCollection: prev?.inCollection ?? status?.inCollection ?? false,
+        collectionItem: prev?.collectionItem ?? status?.collectionItem ?? null,
+        inWishlist: !currentlyInWishlist,
+        wishlistItemId: currentlyInWishlist
+          ? null
+          : prev?.wishlistItemId ?? status?.wishlistItemId ?? null,
+      });
+
       return { prev };
     },
-    onSuccess: (added) => {
-      toast.success(added ? "Added to wishlist." : "Removed from wishlist.");
+    onSuccess: (result) => {
+      queryClient.setQueryData<AlbumLibraryStatus>(
+        ["my-library", albumId],
+        (old) => ({
+          inCollection: old?.inCollection ?? false,
+          collectionItem: old?.collectionItem ?? null,
+          inWishlist: result.added,
+          wishlistItemId: result.wishlistItemId,
+        })
+      );
+      toast.success(
+        result.added ? "Added to wishlist." : "Removed from wishlist."
+      );
     },
     onError: (err, _vars, ctx) => {
       if (ctx?.prev) {
         queryClient.setQueryData(["my-library", albumId], ctx.prev);
+      } else {
+        queryClient.removeQueries({ queryKey: ["my-library", albumId] });
       }
       toast.error(
         err instanceof ApiError ? err.message : "Failed to update wishlist."
@@ -88,6 +180,8 @@ export function useToggleWishlist(albumId: string) {
     },
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: ["my-library", albumId] });
+      void queryClient.invalidateQueries({ queryKey: ["my-wishlist"] });
+      void queryClient.invalidateQueries({ queryKey: ["profile"] });
     },
   });
 }
@@ -102,7 +196,10 @@ export function useSaveCollection(albumId: string) {
       updatePayload?: UpdateCollectionPayload;
     }) => {
       if (vars.collectionId && vars.updatePayload) {
-        return libraryApi.updateCollection(vars.collectionId, vars.updatePayload);
+        return libraryApi.updateCollection(
+          vars.collectionId,
+          vars.updatePayload
+        );
       }
       if (vars.addPayload) {
         return libraryApi.addCollection(vars.addPayload);
@@ -116,6 +213,7 @@ export function useSaveCollection(albumId: string) {
           : "Added to your collection."
       );
       void queryClient.invalidateQueries({ queryKey: ["my-library", albumId] });
+      void queryClient.invalidateQueries({ queryKey: ["my-collection"] });
       void queryClient.invalidateQueries({ queryKey: ["album", albumId] });
       void queryClient.invalidateQueries({ queryKey: ["home"] });
       void queryClient.invalidateQueries({ queryKey: ["community-feed"] });
@@ -158,7 +256,10 @@ export function useToggleReviewLike(albumId: string) {
               ? {
                   ...r,
                   likedByMe: !likedByMe,
-                  likeCount: Math.max(0, (r.likeCount ?? 0) + (likedByMe ? -1 : 1)),
+                  likeCount: Math.max(
+                    0,
+                    (r.likeCount ?? 0) + (likedByMe ? -1 : 1)
+                  ),
                 }
               : r
           ),
@@ -188,8 +289,7 @@ export function useToggleReviewLike(albumId: string) {
 export function useReviewComments(reviewId: string | null, page = 1) {
   return useQuery({
     queryKey: ["review-comments", reviewId, page],
-    queryFn: () =>
-      communityApi.listComments(reviewId!, { page, limit: 20 }),
+    queryFn: () => communityApi.listComments(reviewId!, { page, limit: 20 }),
     enabled: Boolean(reviewId),
   });
 }
