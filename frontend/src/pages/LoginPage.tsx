@@ -10,12 +10,14 @@ import { ApiError } from "@/services/api";
 import { getApiErrorMessage, INPUT_ERROR_CLASS } from "@/lib/validation";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+type LoginRoleMode = "member" | "admin";
 
 export default function LoginPage() {
-  const { login } = useAuth();
+  const { login, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
+  const [loginAs, setLoginAs] = useState<LoginRoleMode>("member");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -33,7 +35,7 @@ export default function LoginPage() {
 
     const trimmedEmail = email.trim().toLowerCase();
     if (!trimmedEmail || !password) {
-      setError("Email dan password wajib diisi.");
+      setError("Email and password are required.");
       return;
     }
     if (!EMAIL_REGEX.test(trimmedEmail)) {
@@ -48,11 +50,36 @@ export default function LoginPage() {
         navigate("/suspended", { replace: true });
         return;
       }
-      toast.success("Berhasil masuk!");
+
+      const isStaff = loggedUser.role === "admin" || loggedUser.role === "moderator";
+      if (loginAs === "admin" && !isStaff) {
+        await logout().catch(() => undefined);
+        setError(
+          "This account does not have admin or moderator privileges. Switch to Member to log in."
+        );
+        return;
+      }
+      if (loginAs === "member" && isStaff) {
+        await logout().catch(() => undefined);
+        setError(
+          "This is an admin/moderator account. Switch to Admin to log in."
+        );
+        return;
+      }
+
+      toast.success("Logged in successfully!");
       const state = location.state as { from?: { pathname: string; search?: string } } | null;
-      const redirectTo = state?.from
+      const fromPath = state?.from
         ? `${state.from.pathname}${state.from.search ?? ""}`
-        : "/";
+        : null;
+      const redirectTo =
+        loginAs === "admin"
+          ? fromPath && fromPath.startsWith("/admin")
+            ? fromPath
+            : "/admin"
+          : fromPath && !fromPath.startsWith("/admin")
+            ? fromPath
+            : "/";
       navigate(redirectTo, { replace: true });
     } catch (err) {
       if (
@@ -80,6 +107,7 @@ export default function LoginPage() {
     <AuthLayout
       title="Welcome back!"
       subtitle="Your collection, reviews, and wishlist are waiting"
+      disableAutoRedirect={isSubmitting}
     >
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         {error && (
@@ -91,6 +119,37 @@ export default function LoginPage() {
             actionTo={isSuspendedError ? "/suspended" : undefined}
           />
         )}
+
+        <fieldset className="space-y-1.5">
+          <legend className="block text-sm font-semibold text-navy-900">Log in as</legend>
+          <div className="grid grid-cols-2 gap-3">
+            {(
+              [
+                { value: "member", label: "Member" },
+                { value: "admin", label: "Admin" },
+              ] as const
+            ).map((option) => {
+              const active = loginAs === option.value;
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  onClick={() => {
+                    setLoginAs(option.value);
+                    if (error) setError(null);
+                  }}
+                  aria-pressed={active}
+                  className={`h-10 rounded-lg border text-sm transition ${active
+                    ? "border-brand bg-brand/5 font-semibold text-brand"
+                    : "border-gray-200 bg-white font-medium text-slate-600 hover:border-gray-300 hover:text-navy-900"
+                    }`}
+                >
+                  {option.label}
+                </button>
+              );
+            })}
+          </div>
+        </fieldset>
 
         <div className="space-y-1.5">
           <label htmlFor="login-email" className="block text-sm font-semibold text-navy-900">
@@ -106,11 +165,10 @@ export default function LoginPage() {
               if (emailError) setEmailError(null);
             }}
             placeholder="name@email.com"
-            className={`${baseInputClass} ${
-              emailError || (error && !isSuspendedError)
-                ? INPUT_ERROR_CLASS
-                : "border-gray-200 focus:border-brand focus:ring-brand/20"
-            }`}
+            className={`${baseInputClass} ${emailError || (error && !isSuspendedError)
+              ? INPUT_ERROR_CLASS
+              : "border-gray-200 focus:border-brand focus:ring-brand/20"
+              }`}
           />
           <FieldError message={emailError} />
         </div>
@@ -128,11 +186,10 @@ export default function LoginPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="At least 8 characters"
-              className={`${baseInputClass} pr-10 ${
-                error && !isSuspendedError
-                  ? INPUT_ERROR_CLASS
-                  : "border-gray-200 focus:border-brand focus:ring-brand/20"
-              }`}
+              className={`${baseInputClass} pr-10 ${error && !isSuspendedError
+                ? INPUT_ERROR_CLASS
+                : "border-gray-200 focus:border-brand focus:ring-brand/20"
+                }`}
             />
             <button
               type="button"
@@ -173,12 +230,14 @@ export default function LoginPage() {
         </button>
       </form>
 
-      <p className="text-center text-sm text-slate-500">
-        New to GrooveLog?{" "}
-        <Link to="/register" className="font-semibold text-brand hover:text-brand-dark">
-          Sign up now
-        </Link>
-      </p>
+      {loginAs === "member" && (
+        <p className="text-center text-sm text-slate-500">
+          New to GrooveLog?{" "}
+          <Link to="/register" className="font-semibold text-brand hover:text-brand-dark">
+            Sign up now
+          </Link>
+        </p>
+      )}
     </AuthLayout>
   );
 }

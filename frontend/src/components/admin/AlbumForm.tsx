@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { CheckCircle2, Disc3, Eye, Loader2, Trash2, Upload } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Disc3, Eye, Loader2, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import {
   Dialog,
@@ -139,15 +139,25 @@ export default function AlbumForm({
     <form onSubmit={handleSubmit} className="space-y-6">
       {/* Header Action Bar */}
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="text-2xl font-bold text-navy-900">
-            {mode === "create" ? "Tambah Album Baru" : `Edit Album: ${initialAlbum?.title ?? ""}`}
-          </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            {mode === "create"
-              ? "Tambahkan metadata album baru ke dalam katalog GrooveLog."
-              : "Perbarui metadata album dan sertakan alasan perubahan untuk audit log."}
-          </p>
+        <div className="flex items-start gap-3">
+          <button
+            type="button"
+            onClick={onCancel}
+            className="mt-0.5 inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-sm font-semibold text-navy-900 shadow-xs transition hover:bg-gray-50"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            <span>Kembali</span>
+          </button>
+          <div>
+            <h1 className="text-2xl font-bold text-navy-900">
+              {mode === "create" ? "Tambah Album Baru" : `Edit Album: ${initialAlbum?.title ?? ""}`}
+            </h1>
+            <p className="mt-1 text-sm text-slate-600">
+              {mode === "create"
+                ? "Tambahkan metadata album baru ke dalam katalog GrooveLog."
+                : "Perbarui metadata album dan sertakan alasan perubahan untuk audit log."}
+            </p>
+          </div>
         </div>
 
         <button

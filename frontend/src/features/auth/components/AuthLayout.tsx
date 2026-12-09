@@ -6,19 +6,33 @@ import { useAuth } from "@/context/AuthContext";
 interface AuthLayoutProps {
   title: string;
   subtitle: string;
+  disableAutoRedirect?: boolean;
   children: ReactNode;
 }
 
 /** Split-screen authentication layout matching the GrooveLog Login & Register mockups. */
-export default function AuthLayout({ title, subtitle, children }: AuthLayoutProps) {
+export default function AuthLayout({
+  title,
+  subtitle,
+  disableAutoRedirect = false,
+  children,
+}: AuthLayoutProps) {
   const { user, isLoading } = useAuth();
   const location = useLocation();
 
-  if (!isLoading && user) {
+  if (!disableAutoRedirect && !isLoading && user) {
     const state = location.state as { from?: { pathname: string; search?: string } } | null;
-    const redirectTo = state?.from
+    const isStaff = user.role === "admin" || user.role === "moderator";
+    const fromPath = state?.from
       ? `${state.from.pathname}${state.from.search ?? ""}`
-      : "/";
+      : null;
+    const redirectTo = isStaff
+      ? fromPath && fromPath.startsWith("/admin")
+        ? fromPath
+        : "/admin"
+      : fromPath && !fromPath.startsWith("/admin")
+        ? fromPath
+        : "/";
     return <Navigate to={redirectTo} replace />;
   }
 
