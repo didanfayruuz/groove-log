@@ -11,10 +11,27 @@ interface AlbumCardProps {
   hideTypeBadge?: boolean;
 }
 
+const FORMAT_CASE_MAP: Record<string, string> = {
+  cd: "CD",
+  lp: "LP",
+  ep: "EP",
+  vinyl: "Vinyl",
+  cassette: "Cassette",
+  tape: "Tape",
+  digital: "Digital",
+};
+
+function normalizeFormatName(raw: string): string {
+  const key = raw.trim().toLowerCase();
+  if (FORMAT_CASE_MAP[key]) return FORMAT_CASE_MAP[key];
+  return raw.charAt(0).toUpperCase() + raw.slice(1);
+}
+
 function formatBadgeLabel(formats?: string[]): string | null {
   if (!formats || formats.length === 0) return null;
-  if (formats.length <= 2) return formats.join(" · ");
-  return `${formats.slice(0, 2).join(" · ")} +${formats.length - 2}`;
+  const formatted = formats.map(normalizeFormatName);
+  if (formatted.length <= 2) return formatted.join(" · ");
+  return `${formatted.slice(0, 2).join(" · ")} +${formatted.length - 2}`;
 }
 
 export default function AlbumCard({
@@ -35,42 +52,46 @@ export default function AlbumCard({
   return (
     <Link
       to={`/albums/${album.id}`}
-      className="group flex flex-col overflow-hidden rounded-xl border border-gray-300 bg-white shadow-sm transition hover:border-brand"
+      className="group flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs transition hover:border-brand"
     >
-      <div className="aspect-square bg-gray-100">
+      <div className="aspect-square bg-slate-100">
         <AlbumCover
           album={album}
           className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]"
         />
       </div>
 
-      <div className="flex flex-1 flex-col space-y-1.5 p-3">
-        <h3 className="truncate font-bold text-navy-900 group-hover:text-brand">
+      <div className="flex flex-1 flex-col space-y-1.5 p-3.5">
+        <h3 className="truncate text-[15px] font-bold text-navy-950 group-hover:text-brand">
           {album.title}
         </h3>
 
         <div className="flex items-center gap-2">
-          <p className="min-w-0 flex-1 truncate text-sm text-slate-600">
+          <p className="min-w-0 flex-1 truncate text-xs text-slate-500">
             {artistNames}
-            {album.releaseYear ? ` • ${album.releaseYear}` : ""}
+            {album.releaseYear ? ` · ${album.releaseYear}` : ""}
           </p>
           {!hideTypeBadge && <AlbumTypeBadge album={album} />}
         </div>
 
         <div
-          className={`mt-auto flex items-center justify-between gap-2 pt-1 ${
-            onQuickAdd ? "mt-2 border-t border-gray-200 pt-2" : ""
+          className={`mt-auto flex items-center justify-between gap-2 pt-2 ${
+            onQuickAdd ? "border-t border-slate-100" : ""
           }`}
         >
-          <div className="flex min-w-0 items-center gap-1 text-sm font-medium text-gold">
+          <div className="flex min-w-0 items-center gap-1 text-xs">
             <Star size={14} className="shrink-0 fill-gold text-gold" />
-            <span className="truncate">
-              {album.averageRating != null
-                ? album.averageRating.toFixed(1)
-                : "No ratings yet"}
-            </span>
-            {!onQuickAdd && (
-              <span className="shrink-0 font-normal text-slate-600">
+            {album.averageRating != null ? (
+              <span className="font-bold text-navy-950">
+                {album.averageRating.toFixed(1)}
+              </span>
+            ) : (
+              <span className="truncate font-medium text-slate-400">
+                No ratings yet
+              </span>
+            )}
+            {!onQuickAdd && album.averageRating != null && (
+              <span className="shrink-0 text-slate-400">
                 ({album.reviewCount})
               </span>
             )}
@@ -81,13 +102,13 @@ export default function AlbumCard({
               type="button"
               onClick={handleAddClick}
               aria-label={`Add ${album.title} to collection`}
-              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-slate-600 transition hover:bg-page hover:text-brand"
+              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-slate-500 transition hover:bg-page hover:text-brand"
             >
               <Plus size={16} />
             </button>
           ) : (
             formatText && (
-              <span className="shrink-0 rounded border border-gray-300 bg-page px-1.5 py-0.5 text-[11px] font-medium text-slate-600">
+              <span className="shrink-0 rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-600">
                 {formatText}
               </span>
             )

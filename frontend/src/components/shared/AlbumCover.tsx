@@ -18,14 +18,16 @@ export default function AlbumCover({
   const sources = [album.coverUrl, album.fallbackCoverUrl].filter(
     (u): u is string => Boolean(u)
   );
-  // Berapa sumber yang sudah gagal. Reset otomatis lewat `key` di pemanggil bila album berganti.
-  const [failed, setFailed] = useState(0);
+  const sourcesKey = sources.join("|");
+
+  const [errorState, setErrorState] = useState({ key: sourcesKey, count: 0 });
+  const failed = errorState.key === sourcesKey ? errorState.count : 0;
   const src = sources[failed];
 
   if (!src) {
     return (
       <div className="flex h-full w-full items-center justify-center text-slate-400">
-        <Disc3 size={iconSize} aria-label="Cover tidak tersedia" />
+        <Disc3 size={iconSize} aria-label="Cover unavailable" />
       </div>
     );
   }
@@ -36,7 +38,13 @@ export default function AlbumCover({
       src={src}
       alt={album.title}
       loading="lazy"
-      onError={() => setFailed((n) => n + 1)}
+      referrerPolicy="no-referrer"
+      onError={() =>
+        setErrorState((prev) => ({
+          key: sourcesKey,
+          count: prev.key === sourcesKey ? prev.count + 1 : 1,
+        }))
+      }
       className={className}
     />
   );
