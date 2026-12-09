@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Camera, Trash2, X } from "lucide-react";
+import { Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { ApiError, profileApi } from "@/services/api";
 import type { UpdateProfilePayload, UserProfile, Visibility } from "@/types/api";
@@ -40,8 +40,10 @@ export default function EditProfileDialog({
   const [location, setLocation] = useState("");
   const [avatarUrl, setAvatarUrl] = useState("");
   const [showPhotoInput, setShowPhotoInput] = useState(false);
-  const [profileVisibility, setProfileVisibility] = useState<Visibility>("public");
-  const [collectionVisibility, setCollectionVisibility] = useState<Visibility>("public");
+  const [profileVisibility, setProfileVisibility] =
+    useState<Visibility>("public");
+  const [collectionVisibility, setCollectionVisibility] =
+    useState<Visibility>("public");
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -74,7 +76,7 @@ export default function EditProfileDialog({
       queryClient.invalidateQueries({ queryKey: ["home"] });
       queryClient.invalidateQueries({ queryKey: ["community-feed"] });
       queryClient.invalidateQueries({ queryKey: ["top-curators"] });
-      toast.success("Profil berhasil diperbarui!");
+      toast.success("Profile updated successfully!");
       onClose();
       if (!isOwnRoute && updated.username !== profile.username) {
         navigate(`/users/${updated.username}`, { replace: true });
@@ -84,12 +86,13 @@ export default function EditProfileDialog({
       if (err instanceof ApiError) {
         if (err.code === "USERNAME_COOLDOWN") {
           setError(
-            err.message || "Username baru saja diubah. Tunggu masa cooldown 30 hari sebelum mengganti lagi."
+            err.message ||
+              "Username was recently changed. Please wait 30 days before changing it again."
           );
           return;
         }
         if (err.code === "USERNAME_TAKEN") {
-          setError(err.message || "Username sudah digunakan oleh pengguna lain.");
+          setError(err.message || "This username is already taken.");
           return;
         }
         if (Array.isArray(err.details) && err.details.length > 0) {
@@ -102,14 +105,15 @@ export default function EditProfileDialog({
         setError(err.message);
         return;
       }
-      setError("Gagal memperbarui profil. Coba lagi.");
+      setError("Failed to update profile. Please try again.");
     },
   });
 
   if (!open) return null;
 
   const trimmedAvatar = avatarUrl.trim();
-  const previewAvatar = trimmedAvatar && isValidHttpUrl(trimmedAvatar) ? trimmedAvatar : null;
+  const previewAvatar =
+    trimmedAvatar && isValidHttpUrl(trimmedAvatar) ? trimmedAvatar : null;
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -121,32 +125,34 @@ export default function EditProfileDialog({
     const nextLocation = location.trim();
 
     if (nextDisplayName.length > 60) {
-      setError("Display name maksimal 60 karakter.");
+      setError("Display name must be at most 60 characters.");
       return;
     }
     if (nextUsername.length < 3 || nextUsername.length > 30) {
-      setError("Username harus antara 3 hingga 30 karakter.");
+      setError("Username must be between 3 and 30 characters.");
       return;
     }
     if (!USERNAME_REGEX.test(nextUsername)) {
-      setError("Username hanya boleh berisi huruf kecil, angka, dan underscore (_).");
+      setError(
+        "Username can only contain lowercase letters, numbers, and underscores (_)."
+      );
       return;
     }
     if (nextBio.length > 200) {
-      setError("Bio maksimal 200 karakter.");
+      setError("Bio must be at most 200 characters.");
       return;
     }
     if (nextLocation.length > 100) {
-      setError("Location maksimal 100 karakter.");
+      setError("Location must be at most 100 characters.");
       return;
     }
     if (trimmedAvatar) {
       if (trimmedAvatar.length > 500) {
-        setError("URL foto maksimal 500 karakter.");
+        setError("Avatar URL must be at most 500 characters.");
         return;
       }
       if (!isValidHttpUrl(trimmedAvatar)) {
-        setError("URL foto harus diawali dengan http:// atau https://.");
+        setError("Avatar URL must start with http:// or https://.");
         return;
       }
     }
@@ -168,7 +174,7 @@ export default function EditProfileDialog({
   };
 
   const inputClass =
-    "w-full rounded-lg border border-gray-200 bg-white px-3.5 py-2.5 text-sm text-navy-900 placeholder:text-slate-400 outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20";
+    "h-11 w-full rounded-lg border border-slate-200 bg-white px-3.5 text-sm text-navy-950 placeholder:text-slate-400 outline-none transition hover:border-slate-300 focus:border-brand focus:ring-2 focus:ring-brand/20";
 
   return (
     <div
@@ -179,22 +185,36 @@ export default function EditProfileDialog({
       aria-label="Edit Profile"
     >
       <div
-        className="flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl"
+        className="flex max-h-[92vh] w-full max-w-160 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4">
-          <h2 className="text-lg font-bold text-navy-950">Edit Profile</h2>
+        {/* Header */}
+        <div className="flex items-start justify-between gap-4 px-6 pt-6 pb-4 sm:px-8 sm:pt-7">
+          <div>
+            <h2 className="text-xl font-bold tracking-tight text-navy-950 sm:text-2xl">
+              Edit Profile
+            </h2>
+            <p className="mt-1 text-sm text-slate-500">
+              Make your profile feel more like you.
+            </p>
+          </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="rounded-lg p-1 text-slate-400 transition hover:bg-gray-100 hover:text-navy-900"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-500 transition hover:bg-slate-200 hover:text-navy-950"
           >
-            <X size={18} />
+            <X size={16} />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="flex-1 space-y-4 overflow-y-auto px-6 py-5" noValidate>
+        {/* Form Body */}
+        <form
+          id="edit-profile-form"
+          onSubmit={handleSubmit}
+          className="flex-1 space-y-5 overflow-y-auto px-6 py-2 sm:px-8"
+          noValidate
+        >
           {error && (
             <div
               role="alert"
@@ -204,178 +224,254 @@ export default function EditProfileDialog({
             </div>
           )}
 
-          {/* Avatar Section */}
-          <div className="flex flex-col gap-3 rounded-xl border border-gray-200 bg-gray-50 p-4">
-            <div className="flex items-center gap-4">
+          {/* Top 2-Column Section: Avatar (kiri) + Display name, Username, Location (kanan) */}
+          <div className="grid grid-cols-1 items-start gap-6 sm:grid-cols-12">
+            {/* Avatar Column */}
+            <div className="flex flex-col items-center justify-center pt-1 text-center sm:col-span-5">
               <UserAvatar
                 username={username || profile.username}
                 displayName={displayName || profile.displayName}
                 avatarUrl={previewAvatar}
                 size="lg"
               />
-              <div className="flex flex-wrap gap-2">
+
+              <button
+                type="button"
+                onClick={() => setShowPhotoInput((prev) => !prev)}
+                className="mt-3.5 rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-navy-900 shadow-xs transition hover:border-slate-300 hover:bg-slate-50"
+              >
+                {showPhotoInput ? "Hide URL field" : "Change photo"}
+              </button>
+
+              {(avatarUrl || profile.avatarUrl) && (
                 <button
                   type="button"
-                  onClick={() => setShowPhotoInput((prev) => !prev)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-navy-900 transition hover:bg-gray-100"
+                  onClick={() => {
+                    setAvatarUrl("");
+                    setShowPhotoInput(false);
+                  }}
+                  className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-red-600 transition hover:text-red-700"
                 >
-                  <Camera size={14} />
-                  Change photo
+                  <Trash2 size={12} />
+                  Remove photo
                 </button>
-                {(avatarUrl || profile.avatarUrl) && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAvatarUrl("");
-                      setShowPhotoInput(false);
-                    }}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-red-600 transition hover:bg-red-50"
-                  >
-                    <Trash2 size={14} />
-                    Remove photo
-                  </button>
-                )}
-              </div>
+              )}
+
+              <p className="mt-2 text-[11px] text-slate-400">
+                Image URL · http(s)://
+              </p>
             </div>
 
-            {showPhotoInput && (
-              <div className="space-y-1">
-                <label htmlFor="edit-avatar-url" className="block text-xs font-medium text-slate-600">
-                  Avatar Image URL (http:// atau https://, maks 500 karakter)
+            {/* Identity Fields Column */}
+            <div className="space-y-4 sm:col-span-7">
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="edit-display-name"
+                  className="block text-xs font-semibold text-navy-900"
+                >
+                  Display name
                 </label>
                 <input
-                  id="edit-avatar-url"
-                  type="url"
-                  maxLength={500}
-                  value={avatarUrl}
-                  onChange={(e) => setAvatarUrl(e.target.value)}
-                  placeholder="https://example.com/avatar.jpg"
+                  id="edit-display-name"
+                  type="text"
+                  maxLength={60}
+                  value={displayName}
+                  onChange={(e) => setDisplayName(e.target.value)}
+                  placeholder="Your public name"
                   className={inputClass}
                 />
               </div>
-            )}
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="edit-username"
+                  className="block text-xs font-semibold text-navy-900"
+                >
+                  Username
+                </label>
+                <input
+                  id="edit-username"
+                  type="text"
+                  maxLength={30}
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  placeholder="username"
+                  className={inputClass}
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="edit-location"
+                  className="block text-xs font-semibold text-navy-900"
+                >
+                  Location
+                </label>
+                <input
+                  id="edit-location"
+                  type="text"
+                  maxLength={100}
+                  value={location}
+                  onChange={(e) => setLocation(e.target.value)}
+                  placeholder="City, Country"
+                  className={inputClass}
+                />
+              </div>
+            </div>
           </div>
 
-          {/* Display Name */}
-          <div className="space-y-1">
-            <label htmlFor="edit-display-name" className="block text-sm font-semibold text-navy-900">
-              Display Name
-            </label>
-            <input
-              id="edit-display-name"
-              type="text"
-              maxLength={60}
-              value={displayName}
-              onChange={(e) => setDisplayName(e.target.value)}
-              placeholder="Your public name"
-              className={inputClass}
-            />
-          </div>
+          {/* Expandable Avatar URL Input */}
+          {showPhotoInput && (
+            <div className="space-y-1.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
+              <label
+                htmlFor="edit-avatar-url"
+                className="block text-xs font-semibold text-navy-900"
+              >
+                Avatar Image URL
+              </label>
+              <input
+                id="edit-avatar-url"
+                type="url"
+                maxLength={500}
+                value={avatarUrl}
+                onChange={(e) => setAvatarUrl(e.target.value)}
+                placeholder="https://example.com/avatar.jpg"
+                className={inputClass}
+              />
+              <p className="text-[11px] text-slate-500">
+                Paste a direct image link (http:// or https://, max 500 characters).
+              </p>
+            </div>
+          )}
 
-          {/* Username */}
-          <div className="space-y-1">
-            <label htmlFor="edit-username" className="block text-sm font-semibold text-navy-900">
-              Username
+          {/* Bio Section */}
+          <div className="space-y-1.5">
+            <label
+              htmlFor="edit-bio"
+              className="block text-xs font-semibold text-navy-900"
+            >
+              Bio
             </label>
-            <input
-              id="edit-username"
-              type="text"
-              maxLength={30}
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              placeholder="username"
-              className={inputClass}
-            />
+            <div className="relative">
+              <textarea
+                id="edit-bio"
+                rows={4}
+                maxLength={200}
+                value={bio}
+                onChange={(e) => setBio(e.target.value)}
+                placeholder="Tell other collectors about your music taste..."
+                className="w-full resize-none rounded-lg border border-slate-200 bg-white px-3.5 pt-3 pb-8 text-sm text-navy-950 placeholder:text-slate-400 outline-none transition hover:border-slate-300 focus:border-brand focus:ring-2 focus:ring-brand/20"
+              />
+              <span className="pointer-events-none absolute right-3.5 bottom-2.5 text-xs text-slate-400">
+                {bio.length} / 200
+              </span>
+            </div>
             <p className="text-xs text-slate-500">
-              Username hanya dapat diubah sekali setiap 30 hari (huruf kecil, angka, dan underscore).
+              Tell the community a little about your taste in music.
             </p>
           </div>
 
-          {/* Bio */}
-          <div className="space-y-1">
-            <div className="flex items-center justify-between">
-              <label htmlFor="edit-bio" className="block text-sm font-semibold text-navy-900">
-                Bio
-              </label>
-              <span className="text-xs text-slate-400">{bio.length}/200</span>
-            </div>
-            <textarea
-              id="edit-bio"
-              rows={3}
-              maxLength={200}
-              value={bio}
-              onChange={(e) => setBio(e.target.value)}
-              placeholder="Tell other collectors about your music taste..."
-              className={inputClass}
-            />
-          </div>
-
-          {/* Location */}
-          <div className="space-y-1">
-            <label htmlFor="edit-location" className="block text-sm font-semibold text-navy-900">
-              Location
-            </label>
-            <input
-              id="edit-location"
-              type="text"
-              maxLength={100}
-              value={location}
-              onChange={(e) => setLocation(e.target.value)}
-              placeholder="City, Country"
-              className={inputClass}
-            />
-          </div>
-
-          {/* Privacy Toggles */}
-          <div className="grid gap-3 pt-1 sm:grid-cols-2">
-            <div className="space-y-1">
-              <label htmlFor="edit-profile-vis" className="block text-sm font-semibold text-navy-900">
-                Profile Visibility
-              </label>
-              <select
-                id="edit-profile-vis"
-                value={profileVisibility}
-                onChange={(e) => setProfileVisibility(e.target.value as Visibility)}
-                className={inputClass}
-              >
-                <option value="public">Public</option>
-                <option value="private">Private</option>
-              </select>
+          {/* Profile Visibility Cards (sesuai Figma) */}
+          <div className="space-y-2">
+            <span className="block text-xs font-semibold text-navy-900">
+              Profile visibility
+            </span>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {(
+                [
+                  {
+                    value: "public",
+                    title: "Public",
+                    description: "Anyone can see your reviews and collection",
+                  },
+                  {
+                    value: "private",
+                    title: "Private",
+                    description:
+                      "Only you can see your reviews, collection and wishlist",
+                  },
+                ] as const
+              ).map((opt) => {
+                const isActive = profileVisibility === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => setProfileVisibility(opt.value)}
+                    aria-pressed={isActive}
+                    className={`rounded-xl border p-3.5 text-left transition ${
+                      isActive
+                        ? "border-brand bg-brand/5 ring-1 ring-brand/20"
+                        : "border-slate-200 bg-white hover:border-slate-300"
+                    }`}
+                  >
+                    <p
+                      className={`text-sm font-semibold ${
+                        isActive ? "text-brand" : "text-navy-950"
+                      }`}
+                    >
+                      {opt.title}
+                    </p>
+                    <p className="mt-0.5 text-xs leading-relaxed text-slate-500">
+                      {opt.description}
+                    </p>
+                  </button>
+                );
+              })}
             </div>
 
-            <div className="space-y-1">
-              <label htmlFor="edit-collection-vis" className="block text-sm font-semibold text-navy-900">
-                Collection Visibility
-              </label>
-              <select
-                id="edit-collection-vis"
-                value={collectionVisibility}
-                onChange={(e) => setCollectionVisibility(e.target.value as Visibility)}
-                className={inputClass}
-              >
-                <option value="public">Public</option>
-                <option value="private">Private</option>
-              </select>
+            {/* Collection Visibility (segmented pill ringkas tanpa dropdown) */}
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+              <span className="text-xs font-medium text-slate-600">
+                Collection visibility
+              </span>
+              <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5">
+                {(["public", "private"] as const).map((vis) => {
+                  const active = collectionVisibility === vis;
+                  return (
+                    <button
+                      key={vis}
+                      type="button"
+                      onClick={() => setCollectionVisibility(vis)}
+                      aria-pressed={active}
+                      className={`rounded-md px-3 py-1 text-xs font-semibold capitalize transition ${
+                        active
+                          ? "bg-white text-brand shadow-xs"
+                          : "text-slate-500 hover:text-navy-900"
+                      }`}
+                    >
+                      {vis}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          </div>
 
-          <div className="flex items-center justify-end gap-2 border-t border-gray-100 pt-4">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-navy-900 hover:bg-gray-50"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={mutation.isPending}
-              className="rounded-lg bg-brand px-5 py-2 text-sm font-semibold text-white transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {mutation.isPending ? "Saving..." : "Save changes"}
-            </button>
+            <p className="pt-1 text-xs text-slate-400">
+              Email is not editable. Username must be unique and can only be
+              changed once every 30 days.
+            </p>
           </div>
         </form>
+
+        {/* Footer (selalu terlihat di bawah) */}
+        <div className="flex items-center justify-end gap-2.5 border-t border-slate-100 bg-white px-6 py-4 sm:px-8">
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-navy-900 transition hover:bg-slate-50"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            form="edit-profile-form"
+            disabled={mutation.isPending}
+            className="rounded-lg bg-brand px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {mutation.isPending ? "Saving..." : "Save Changes"}
+          </button>
+        </div>
       </div>
     </div>
   );
