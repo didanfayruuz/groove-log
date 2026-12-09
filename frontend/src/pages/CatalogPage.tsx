@@ -16,13 +16,15 @@ import { useAlbums, useGenres } from "@/features/albums/hooks/useCatalog";
 import type { AlbumCategory, AlbumListParams, ArtistCandidate } from "@/types/api";
 
 const PAGE_LIMIT = 24;
+const DEFAULT_CATEGORY: AlbumCategory = "all";
+
 const VALID_CATEGORIES = new Set<AlbumCategory>([
+  "all",
   "albums_eps",
   "albums",
   "eps",
   "live",
   "compilations",
-  "all",
 ]);
 const VALID_SORTS = new Set<NonNullable<AlbumListParams["sort"]>>([
   "relevance",
@@ -33,7 +35,7 @@ const VALID_SORTS = new Set<NonNullable<AlbumListParams["sort"]>>([
 ]);
 const VALID_FORMATS = new Set<string>(FORMAT_OPTIONS);
 
-/** Catalog browsing page with URL-synced search, genre/year/format/sort filters, and pagination. */
+/** Catalog browsing page with URL-synced search, genre/year/format/type/sort filters, and pagination. */
 export default function CatalogPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [viewMode, setViewMode] = useState<ViewMode>("grid");
@@ -43,7 +45,10 @@ export default function CatalogPage() {
   const yearParam = searchParams.get("year");
   const parsedYear = yearParam ? Number(yearParam) : undefined;
   const year =
-    parsedYear && Number.isInteger(parsedYear) && parsedYear >= 1900 && parsedYear <= 2100
+    parsedYear &&
+    Number.isInteger(parsedYear) &&
+    parsedYear >= 1900 &&
+    parsedYear <= 2100
       ? parsedYear
       : undefined;
 
@@ -55,7 +60,9 @@ export default function CatalogPage() {
 
   const categoryParam = searchParams.get("category") as AlbumCategory | null;
   const category =
-    categoryParam && VALID_CATEGORIES.has(categoryParam) ? categoryParam : "albums_eps";
+    categoryParam && VALID_CATEGORIES.has(categoryParam)
+      ? categoryParam
+      : DEFAULT_CATEGORY;
   const artist = searchParams.get("artist") ?? "";
 
   const pageParam = Number(searchParams.get("page") ?? "1");
@@ -76,14 +83,8 @@ export default function CatalogPage() {
     [q, genre, year, format, category, artist, sort, page]
   );
 
-  const {
-    data,
-    isLoading,
-    isFetching,
-    isError,
-    error,
-    refetch,
-  } = useAlbums(queryParams);
+  const { data, isLoading, isFetching, isError, error, refetch } =
+    useAlbums(queryParams);
   const { data: genres = [], isLoading: genresLoading } = useGenres();
 
   const handleFilterChange = useCallback(
@@ -97,7 +98,7 @@ export default function CatalogPage() {
           next.delete("artist");
         }
         if ("category" in patch) {
-          if (patch.category && patch.category !== "albums_eps") {
+          if (patch.category && patch.category !== DEFAULT_CATEGORY) {
             next.set("category", patch.category);
           } else {
             next.delete("category");
@@ -168,26 +169,29 @@ export default function CatalogPage() {
   const albums = data?.data ?? [];
   const meta = data?.meta;
   const status = meta?.status;
-  const providerDown = status === "PROVIDER_UNAVAILABLE" || status === "RATE_LIMITED";
+  const providerDown =
+    status === "PROVIDER_UNAVAILABLE" || status === "RATE_LIMITED";
   const candidates = meta?.artistCandidates ?? [];
   const suggestion = meta?.suggestion;
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+    <div className="space-y-6 pb-6">
+      <div className="flex flex-col gap-1.5 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-navy-900">
-            Music Catalog
+          <h1 className="text-3xl font-bold tracking-tight text-navy-950">
+            Catalog
           </h1>
-          <p className="text-sm text-slate-600">
+          <p className="mt-1 text-sm text-slate-500">
             Browse albums by title, artist, genre, release year, or physical format.
           </p>
         </div>
 
         {meta && !isLoading && (
-          <p className="text-sm text-slate-600">
-            Showing <span className="font-medium text-navy-900">{albums.length}</span> of{" "}
-            <span className="font-medium text-navy-900">{meta.total}</span> albums
+          <p className="text-sm text-slate-500">
+            Showing{" "}
+            <span className="font-semibold text-navy-900">{albums.length}</span>{" "}
+            of <span className="font-semibold text-navy-900">{meta.total}</span>{" "}
+            albums
             {isFetching ? " • Loading..." : ""}
           </p>
         )}
@@ -208,15 +212,17 @@ export default function CatalogPage() {
         onReset={handleReset}
       />
 
-      {(status === "PARTIAL" || status === "STALE_CACHE" || status === "INVALID_QUERY") &&
+      {(status === "PARTIAL" ||
+        status === "STALE_CACHE" ||
+        status === "INVALID_QUERY") &&
         meta?.message && (
-          <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-800">
+          <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-800">
             {meta.message}
           </div>
         )}
 
       {suggestion && !meta?.artist && (
-        <div className="rounded-lg border border-blue-200 bg-blue-50 px-4 py-2.5 text-sm text-blue-900">
+        <div className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-2.5 text-sm text-blue-900">
           Did you mean{" "}
           <button
             type="button"
@@ -230,9 +236,10 @@ export default function CatalogPage() {
       )}
 
       {candidates.length > 1 && (
-        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-slate-600">
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-600">
           <span>
-            Showing <span className="font-medium text-navy-900">{meta?.artist?.name}</span>.
+            Showing{" "}
+            <span className="font-medium text-navy-900">{meta?.artist?.name}</span>.
             Other artists with a similar name:
           </span>
           {candidates
@@ -242,7 +249,7 @@ export default function CatalogPage() {
                 key={c.mbid}
                 type="button"
                 onClick={() => handlePickArtist(c, true)}
-                className="rounded-full border border-gray-300 px-2.5 py-0.5 text-xs font-medium text-navy-900 transition hover:border-brand hover:text-brand"
+                className="rounded-full border border-slate-200 px-2.5 py-0.5 text-xs font-medium text-navy-900 transition hover:border-brand hover:text-brand"
               >
                 {c.name}
                 {c.disambiguation ? ` (${c.disambiguation})` : ""}
@@ -255,7 +262,9 @@ export default function CatalogPage() {
         <AlbumGridSkeleton count={8} />
       ) : isError ? (
         <ErrorState
-          message={error instanceof Error ? error.message : "Failed to load album catalog."}
+          message={
+            error instanceof Error ? error.message : "Failed to load album catalog."
+          }
           onRetry={() => void refetch()}
         />
       ) : albums.length === 0 && providerDown ? (
@@ -272,7 +281,7 @@ export default function CatalogPage() {
           }
         />
       ) : viewMode === "grid" ? (
-        <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+        <div className="grid grid-cols-2 gap-5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
           {albums.map((album) => (
             <AlbumCard key={album.id} album={album} />
           ))}

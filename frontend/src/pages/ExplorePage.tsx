@@ -1,8 +1,10 @@
+import { useMemo } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { homeApi } from "@/services/api";
 import { useAuth } from "@/context/AuthContext";
+import type { Album } from "@/types/api";
 import AlbumCard from "@/components/shared/AlbumCard";
 import {
   AlbumGridSkeleton,
@@ -23,7 +25,7 @@ export default function ExplorePage() {
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["home"],
-    queryFn: () => homeApi.get({ albumLimit: 8, reviewLimit: 6 }),
+    queryFn: () => homeApi.get({ albumLimit: 12, reviewLimit: 4 }),
     staleTime: 30_000,
   });
 
@@ -32,97 +34,141 @@ export default function ExplorePage() {
       navigate("/login", { state: { from: location } });
       return;
     }
-    toast.info("Fitur tambah ke koleksi tersedia di halaman detail album");
+    toast.info(
+      "Open an album detail page to add it to your collection or wishlist."
+    );
   };
 
   const home = data?.data;
 
+  // Gabungkan featured & todaysHits tanpa duplikat untuk kolase Slide 1
+  const heroAlbums = useMemo<Album[]>(() => {
+    if (!home) return [];
+    const merged = [
+      ...home.featured,
+      ...home.todaysHits,
+      ...home.topRatedThisMonth,
+    ];
+    const seen = new Set<string>();
+    const unique: Album[] = [];
+    for (const album of merged) {
+      if (!seen.has(album.id)) {
+        seen.add(album.id);
+        unique.push(album);
+      }
+    }
+    // Prioritaskan album yang punya cover art agar kolase terlihat penuh
+    return unique.sort((a, b) => {
+      const aHasCover = Boolean(a.coverUrl || a.fallbackCoverUrl) ? 1 : 0;
+      const bHasCover = Boolean(b.coverUrl || b.fallbackCoverUrl) ? 1 : 0;
+      return bHasCover - aHasCover;
+    });
+  }, [home]);
+
+  // Pilih album unggulan untuk Slide 2 (Spotlight)
+  const spotlightAlbum = useMemo<Album | null>(() => {
+    if (!home) return null;
+    const pool = [...home.todaysHits, ...home.featured];
+    return (
+      pool.find((album) => Boolean(album.coverUrl || album.fallbackCoverUrl)) ??
+      pool[0] ??
+      null
+    );
+  }, [home]);
+
   return (
-    <div className="space-y-10">
-      <ExploreHero />
+    <div className="space-y-8 pb-6">
+      <ExploreHero
+        featuredAlbums={heroAlbums}
+        spotlightAlbum={spotlightAlbum}
+        isLoadingAlbums={isLoading}
+      />
 
-      <h1 className="text-3xl font-bold text-navy-900">Explore Music</h1>
+      <div className="space-y-9">
+        <h1 className="text-3xl font-bold tracking-tight text-navy-900">
+          Explore Music
+        </h1>
 
-      {isLoading && (
-        <div className="space-y-10">
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <Skeleton className="h-36 w-full rounded-xl" />
-            <Skeleton className="h-36 w-full rounded-xl" />
+        {isLoading && (
+          <div className="space-y-10">
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+              <Skeleton className="h-44 w-full rounded-xl" />
+              <Skeleton className="h-44 w-full rounded-xl" />
+            </div>
+            <AlbumGridSkeleton count={5} />
+            <Skeleton className="h-64 w-full rounded-xl" />
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+              <Skeleton className="h-48 w-full rounded-xl" />
+              <Skeleton className="h-48 w-full rounded-xl" />
+            </div>
           </div>
-          <AlbumGridSkeleton count={5} />
-          <Skeleton className="h-56 w-full rounded-xl" />
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <Skeleton className="h-44 w-full rounded-xl" />
-            <Skeleton className="h-44 w-full rounded-xl" />
-          </div>
-        </div>
-      )}
+        )}
 
-      {isError && (
-        <ErrorState
-          message="Failed to load Explore content. Please try again."
-          onRetry={() => void refetch()}
-        />
-      )}
+        {isError && (
+          <ErrorState
+            message="Failed to load Explore content. Please try again."
+            onRetry={() => void refetch()}
+          />
+        )}
 
-      {!isLoading && !isError && home && (
-        <>
-          <section>
-            <SectionHeader title="Today's Hits" />
-            <TodaysHits albums={home.todaysHits} />
-          </section>
+        {!isLoading && !isError && home && (
+          <>
+            <section className="space-y-4">
+              <SectionHeader title="Today's Hits" to="/catalog" />
+              <TodaysHits albums={home.todaysHits.slice(0, 2)} />
+            </section>
 
-          <section>
-            <SectionHeader title="Featured Albums" to="/catalog" />
-            {home.featured.length === 0 ? (
-              <div className="rounded-xl border border-gray-300 bg-white shadow-sm">
-                <EmptyState
-                  title="No featured albums yet"
-                  description="Check back soon or browse the full catalog."
-                />
-              </div>
-            ) : (
-              <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-                {home.featured.slice(0, 5).map((album) => (
-                  <AlbumCard
-                    key={album.id}
-                    album={album}
-                    hideTypeBadge
-                    onQuickAdd={handleQuickAdd}
+            <section className="space-y-4">
+              <SectionHeader title="Featured Albums" to="/catalog" />
+              {home.featured.length === 0 ? (
+                <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
+                  <EmptyState
+                    title="No featured albums yet"
+                    description="Check back soon or browse the full catalog."
                   />
-                ))}
-              </div>
-            )}
-          </section>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+                  {home.featured.slice(0, 5).map((album) => (
+                    <AlbumCard
+                      key={album.id}
+                      album={album}
+                      hideTypeBadge
+                      onQuickAdd={handleQuickAdd}
+                    />
+                  ))}
+                </div>
+              )}
+            </section>
 
-          <section>
-            <SectionHeader
-              title="Top Rated This Month"
-              to="/catalog?sort=rating"
-              actionLabel="View all"
-            />
-            <TopRatedList albums={home.topRatedThisMonth} />
-          </section>
+            <section className="space-y-4">
+              <SectionHeader
+                title="Top Rated This Month"
+                to="/catalog?sort=rating"
+              />
+              <TopRatedList albums={home.topRatedThisMonth.slice(0, 12)} />
+            </section>
 
-          <section>
-            <SectionHeader title="Recent Reviews" to="/community" />
-            {home.recentReviews.length === 0 ? (
-              <div className="rounded-xl border border-gray-300 bg-white shadow-sm">
-                <EmptyState
-                  title="No reviews yet"
-                  description="Be the first to share your thoughts on an album."
-                />
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                {home.recentReviews.map((review) => (
-                  <RecentReviewCard key={review.id} review={review} />
-                ))}
-              </div>
-            )}
-          </section>
-        </>
-      )}
+            <section className="space-y-4">
+              <SectionHeader title="Recent Reviews" to="/community" />
+              {home.recentReviews.length === 0 ? (
+                <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
+                  <EmptyState
+                    title="No reviews yet"
+                    description="Be the first to share your thoughts on an album."
+                  />
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+                  {home.recentReviews.slice(0, 4).map((review) => (
+                    <RecentReviewCard key={review.id} review={review} />
+                  ))}
+                </div>
+              )}
+            </section>
+          </>
+        )}
+      </div>
     </div>
   );
 }
