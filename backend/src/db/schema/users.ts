@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { pgTable, pgEnum, uuid, varchar, text, timestamp, check, index } from "drizzle-orm/pg-core";
 
-export const userRole = pgEnum("user_role", ["member", "moderator", "admin"]);
+export const userRole = pgEnum("user_role", ["member", "admin"]);
 export const userStatus = pgEnum("user_status", ["active", "suspended", "banned"]);
 export const visibility = pgEnum("visibility", ["public", "private"]);
 

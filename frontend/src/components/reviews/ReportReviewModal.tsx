@@ -87,7 +87,7 @@ export default function ReportReviewModal({
             Report this review
           </DialogTitle>
           <DialogDescription className="text-sm text-slate-600">
-            Tell moderators what is wrong. Reports are reviewed before any
+            Tell admins what is wrong. Reports are reviewed before any
             action is taken.
           </DialogDescription>
         </DialogHeader>
@@ -158,7 +158,7 @@ export default function ReportReviewModal({
                 setDetails(e.target.value);
                 if (detailsError) setDetailsError("");
               }}
-              placeholder="Share additional context for moderators..."
+              placeholder="Share additional context for admins..."
               className="w-full rounded-lg border border-gray-300 bg-white p-3 text-sm text-navy-900 placeholder:text-slate-400 outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
             />
             {detailsError && (

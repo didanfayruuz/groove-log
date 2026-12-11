@@ -8,7 +8,6 @@ const STATUS_STYLE: Record<AdminUserStatus, { label: string; cls: string }> = {
 
 const ROLE_STYLE: Record<AdminUserRole, { label: string; cls: string }> = {
   admin: { label: "Admin", cls: "bg-amber-50 text-amber-700 border-amber-200" },
-  moderator: { label: "Moderator", cls: "bg-indigo-50 text-indigo-700 border-indigo-200" },
   member: { label: "Member", cls: "bg-slate-100 text-slate-700 border-slate-200" },
 };
 

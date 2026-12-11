@@ -119,8 +119,8 @@ export async function deleteReviewComment(actor: AuthUser, commentId: string) {
     return { deleted: true };
   }
 
-  // Staf (admin / moderator) dapat menyembunyikan komentar bermasalah dengan jejak audit
-  if (actor.role === "admin" || actor.role === "moderator") {
+  // Admin dapat menyembunyikan komentar bermasalah dengan jejak audit
+  if (actor.role === "admin") {
     await db.transaction(async (tx) => {
       await tx
         .update(comments)

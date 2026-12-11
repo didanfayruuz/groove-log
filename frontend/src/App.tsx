@@ -67,7 +67,7 @@ export default function App() {
           <Route path="*" element={<NotFoundPage />} />
         </Route>
 
-        {/* Admin / moderator (isolated route tree + AdminGuard + AdminLayout) */}
+        {/* Admin (isolated route tree + AdminGuard + AdminLayout) */}
         <Route path="/admin/*" element={<AdminRoutes />} />
       </Routes>
       <Toaster />

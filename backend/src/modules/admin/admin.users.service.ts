@@ -65,7 +65,6 @@ export async function listAdminUsers(actor: AuthUser, q: AdminUsersQuery) {
   if (q.role) conditions.push(eq(users.role, q.role));
   if (q.q) {
     const p = likePattern(q.q);
-    // Moderator TIDAK boleh mencari user berdasarkan alamat email
     if (actor.role === "admin") {
       conditions.push(
         sql`(${users.username} ilike ${p} or coalesce(${users.displayName}, '') ilike ${p} or ${users.email} ilike ${p})`

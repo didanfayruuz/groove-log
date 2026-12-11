@@ -50,7 +50,7 @@ export default function AdminGuard() {
     return <Navigate to="/login" replace state={{ from: location }} />;
   }
 
-  if (user.role !== "admin" && user.role !== "moderator") {
+  if (user.role !== "admin") {
     return (
       <div className="flex min-h-screen flex-col">
         <Navbar />

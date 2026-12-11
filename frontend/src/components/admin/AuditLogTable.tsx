@@ -36,7 +36,7 @@ export default function AuditLogTable() {
           <div>
             <h2 className="text-base font-bold text-navy-900">Audit Log Moderasi</h2>
             <p className="text-xs text-slate-500">
-              Riwayat seluruh aksi admin & moderator (filter rentang tanggal maksimal 366 hari).
+              Riwayat seluruh aksi admin (filter rentang tanggal maksimal 366 hari).
             </p>
           </div>
 

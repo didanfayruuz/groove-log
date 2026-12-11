@@ -15,8 +15,8 @@ import {
 
 export const adminRouter = Router();
 
-// Wajib autentikasi + role staf + larang cache di semua rute admin
-adminRouter.use(requireAuth, requireRole("admin", "moderator"), noStore);
+// Wajib autentikasi + role admin + larang cache di semua rute admin
+adminRouter.use(requireAuth, requireRole("admin"), noStore);
 
 const writeGuards = [requireTrustedOrigin, adminWriteLimiter] as const;
 

@@ -49,8 +49,7 @@ export default function LoginPage() {
         return;
       }
 
-      const isStaff =
-        loggedUser.role === "admin" || loggedUser.role === "moderator";
+      const isStaff = loggedUser.role === "admin";
 
       toast.success("Logged in successfully!");
       const state = location.state as {

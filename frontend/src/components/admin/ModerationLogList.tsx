@@ -27,7 +27,7 @@ export default function ModerationLogList({ items }: { items: ModerationLogItem[
     return (
       <EmptyState
         title="Belum ada aktivitas moderasi"
-        description="Log tindakan moderator/admin akan muncul di sini."
+        description="Log tindakan admin akan muncul di sini."
       />
     );
   }

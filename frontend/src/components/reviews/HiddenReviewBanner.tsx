@@ -8,7 +8,7 @@ export default function HiddenReviewBanner() {
     >
       <AlertTriangle size={18} className="mt-0.5 shrink-0 text-amber-600" />
       <p>
-        Your review was hidden by a moderator. You can no longer edit it, but
+        Your review was hidden by an admin. You can no longer edit it, but
         you can still delete it.
       </p>
     </div>

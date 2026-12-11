@@ -1,7 +1,7 @@
 // Fungsi murni modul Profil: tanpa database dan tanpa jaringan, supaya mudah diuji.
 
 // ---------- akses & visibilitas ----------
-export type ViewerLike = { id: string; role: "member" | "moderator" | "admin" } | null | undefined;
+export type ViewerLike = { id: string; role: "member" | "admin" } | null | undefined;
 
 export type OwnerAccessInfo = {
   id: string;
@@ -25,7 +25,7 @@ export function resolveProfileAccess(args: {
 }): ProfileAccess {
   const { viewer, owner } = args;
   const isOwner = Boolean(viewer) && viewer!.id === owner.id;
-  const isStaff = Boolean(viewer) && (viewer!.role === "admin" || viewer!.role === "moderator");
+  const isStaff = Boolean(viewer) && viewer!.role === "admin";
   const privileged = isOwner || isStaff;
 
   // Akun suspended/banned: hanya staf yang boleh melihat. Selain itu seolah-olah tidak ada.
@@ -108,7 +108,6 @@ export function buildTopGenres(rows: GenreRow[], limit = 4): TopGenre[] {
 const RESERVED_USERNAMES = new Set([
   "admin",
   "administrator",
-  "moderator",
   "mod",
   "support",
   "help",

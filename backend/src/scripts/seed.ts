@@ -33,15 +33,6 @@ async function main() {
         role: "admin",
       },
       {
-        username: "moderator",
-        email: "moderator@groovelog.local",
-        passwordHash: memberHash,
-        displayName: "GrooveLog Moderator",
-        bio: "Menjaga diskusi musik tetap sehat dan relevan.",
-        location: "Yogyakarta, Indonesia",
-        role: "moderator",
-      },
-      {
         username: "rina",
         email: "rina@groovelog.local",
         passwordHash: memberHash,

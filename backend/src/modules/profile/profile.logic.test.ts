@@ -20,7 +20,6 @@ const viewers: Record<string, ViewerLike> = {
   anonim: undefined,
   memberLain: { id: OTHER_ID, role: "member" },
   pemilik: { id: OWNER_ID, role: "member" },
-  moderator: { id: "33333333-3333-4333-8333-333333333333", role: "moderator" },
   admin: { id: "44444444-4444-4444-8444-444444444444", role: "admin" },
 };
 const profileVis = ["public", "private"] as const;
@@ -58,7 +57,6 @@ test("akses: profil privat => orang lain restricted, pemilik & staf full", () =>
   assert.equal(resolveProfileAccess({ viewer: undefined, owner: o }).access, "restricted");
   assert.equal(resolveProfileAccess({ viewer: viewers.memberLain, owner: o }).access, "restricted");
   assert.equal(resolveProfileAccess({ viewer: viewers.pemilik, owner: o }).access, "full");
-  assert.equal(resolveProfileAccess({ viewer: viewers.moderator, owner: o }).access, "full");
   assert.equal(resolveProfileAccess({ viewer: viewers.admin, owner: o }).access, "full");
 });
 
@@ -67,7 +65,6 @@ test("akses: koleksi privat => orang lain tidak bisa, pemilik & staf bisa", () =
   assert.equal(resolveProfileAccess({ viewer: undefined, owner: o }).canSeeCollection, false);
   assert.equal(resolveProfileAccess({ viewer: viewers.memberLain, owner: o }).canSeeCollection, false);
   assert.equal(resolveProfileAccess({ viewer: viewers.pemilik, owner: o }).canSeeCollection, true);
-  assert.equal(resolveProfileAccess({ viewer: viewers.moderator, owner: o }).canSeeCollection, true);
   assert.equal(resolveProfileAccess({ viewer: viewers.admin, owner: o }).canSeeCollection, true);
 });
 
@@ -76,12 +73,11 @@ test("akses: status suspended/banned => hidden untuk non-staf, staf tetap full",
     const o = owner("public", "public", status);
     assert.equal(resolveProfileAccess({ viewer: undefined, owner: o }).access, "hidden");
     assert.equal(resolveProfileAccess({ viewer: viewers.memberLain, owner: o }).access, "hidden");
-    assert.equal(resolveProfileAccess({ viewer: viewers.moderator, owner: o }).access, "full");
     assert.equal(resolveProfileAccess({ viewer: viewers.admin, owner: o }).access, "full");
   }
 });
 
-test("akses: matriks lengkap 5 viewer x 2 x 2 x 3 status = 60 kombinasi memenuhi invarian", () => {
+test("akses: matriks lengkap 4 viewer x 2 x 2 x 3 status = 48 kombinasi memenuhi invarian", () => {
   let n = 0;
   for (const [vName, viewer] of Object.entries(viewers)) {
     for (const pv of profileVis) {
@@ -90,7 +86,7 @@ test("akses: matriks lengkap 5 viewer x 2 x 2 x 3 status = 60 kombinasi memenuhi
           n++;
           const r = resolveProfileAccess({ viewer, owner: owner(pv, cv, st) });
           const label = `${vName} pv=${pv} cv=${cv} status=${st}`;
-          const isStaff = vName === "moderator" || vName === "admin";
+          const isStaff = vName === "admin";
           const isOwner = vName === "pemilik";
 
           if (r.canSeeWishlist) assert.ok(isOwner && r.access === "full", `wishlist bocor: ${label}`);
@@ -117,7 +113,7 @@ test("akses: matriks lengkap 5 viewer x 2 x 2 x 3 status = 60 kombinasi memenuhi
       }
     }
   }
-  assert.equal(n, 60);
+  assert.equal(n, 48);
 });
 
 test("topGenres: kosong => []", () => {
@@ -173,7 +169,7 @@ test("topGenres: stabil terhadap urutan input, limit kustom, nama kosong diabaik
 });
 
 test("isReservedUsername: daftar terlarang (tidak peka huruf besar)", () => {
-  for (const n of ["admin", "Admin", "  MODERATOR ", "api", "me", "groovelog", "null", "undefined", "profile"]) {
+  for (const n of ["admin", "Admin", "  STAFF ", "api", "me", "groovelog", "null", "undefined", "profile"]) {
     assert.equal(isReservedUsername(n), true, n);
   }
   for (const n of ["rina", "budi", "admin2", "my_admin", "elenow"]) {
