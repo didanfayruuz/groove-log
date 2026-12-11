@@ -4,6 +4,7 @@ import {
   LayoutDashboard,
   LogOut,
   MessageSquareWarning,
+  ScrollText,
   Settings,
   Users,
 } from "lucide-react";
@@ -17,6 +18,7 @@ const SIDEBAR_ITEMS = [
   { to: "/admin/users", label: "Users", icon: Users, end: false },
   { to: "/admin/reviews", label: "Reviews", icon: MessageSquareWarning, end: false },
   { to: "/admin/catalog", label: "Catalog", icon: Disc3, end: false },
+  { to: "/admin/logs", label: "Audit Logs", icon: ScrollText, end: false },
   { to: "/admin/settings", label: "Settings", icon: Settings, end: false },
 ] as const;
 

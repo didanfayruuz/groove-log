@@ -7,6 +7,7 @@ import AdminReviewDetailPage from "@/pages/admin/AdminReviewDetailPage";
 import AdminCatalogPage from "@/pages/admin/AdminCatalogPage";
 import AdminCatalogAddPage from "@/pages/admin/AdminCatalogAddPage";
 import AdminCatalogEditPage from "@/pages/admin/AdminCatalogEditPage";
+import AdminLogsPage from "@/pages/admin/AdminLogsPage";
 import AdminSettingsPage from "@/pages/admin/AdminSettingsPage";
 
 export default function AdminRoutes() {
@@ -20,6 +21,7 @@ export default function AdminRoutes() {
         <Route path="catalog" element={<AdminCatalogPage />} />
         <Route path="catalog/new" element={<AdminCatalogAddPage />} />
         <Route path="catalog/:id/edit" element={<AdminCatalogEditPage />} />
+        <Route path="logs" element={<AdminLogsPage />} />
         <Route path="settings" element={<AdminSettingsPage />} />
         <Route path="*" element={<Navigate to="/admin" replace />} />
       </Route>

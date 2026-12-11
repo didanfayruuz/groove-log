@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import {
   AlertTriangle,
   Calendar,
+  ChevronDown,
   Disc3,
   Download,
   MessageSquare,
@@ -64,18 +65,23 @@ export default function AdminDashboardPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <div className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-navy-900 shadow-xs">
-            <Calendar className="h-4 w-4 text-slate-400" />
+          <div className="relative inline-flex items-center rounded-lg border border-gray-200 bg-white text-sm text-navy-900 shadow-xs">
+            <Calendar className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <select
               aria-label="Rentang waktu"
               value={dateRange}
               onChange={(e) => setDateRange(e.target.value)}
-              className="bg-transparent text-sm font-medium outline-none"
+              className="h-9 cursor-pointer appearance-none rounded-lg bg-transparent pl-9 pr-9 text-sm font-medium text-navy-900 outline-none focus:ring-2 focus:ring-amber-500/20"
             >
               <option value="7d">7 hari terakhir</option>
               <option value="30d">30 hari terakhir</option>
               <option value="all">Semua waktu</option>
             </select>
+            <ChevronDown
+              size={14}
+              aria-hidden="true"
+              className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
+            />
           </div>
 
           <button
@@ -247,7 +253,7 @@ export default function AdminDashboardPage() {
             <div className="mb-4 flex items-center justify-between">
               <h2 className="text-base font-bold text-navy-900">Moderation log</h2>
               <Link
-                to="/admin/settings#audit-log"
+                to="/admin/logs"
                 className="text-xs font-semibold text-amber-600 hover:text-amber-700"
               >
                 Lihat log lengkap

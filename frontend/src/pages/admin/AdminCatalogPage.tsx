@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Pencil, Plus, Search, Trash2, Upload } from "lucide-react";
+import { ChevronDown, Pencil, Plus, Search, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import AlbumCover from "@/components/shared/AlbumCover";
 import Pagination from "@/components/shared/Pagination";
@@ -93,22 +93,29 @@ export default function AdminCatalogPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <select
-              aria-label="Filter tipe rilis"
-              value={primaryType}
-              onChange={(e) => {
-                setPrimaryType(e.target.value);
-                setPage(1);
-              }}
-              className="h-8 rounded-lg border border-gray-200 bg-white px-2.5 text-xs font-semibold text-navy-900 outline-none focus:border-amber-500"
-            >
-              <option value="all">Semua Tipe</option>
-              <option value="Album">Album</option>
-              <option value="EP">EP</option>
-              <option value="Single">Single</option>
-              <option value="Live">Live</option>
-              <option value="Compilation">Compilation</option>
-            </select>
+            <div className="relative">
+              <select
+                aria-label="Filter tipe rilis"
+                value={primaryType}
+                onChange={(e) => {
+                  setPrimaryType(e.target.value);
+                  setPage(1);
+                }}
+                className="h-8 cursor-pointer appearance-none rounded-lg border border-gray-200 bg-white pl-3.5 pr-9 text-xs font-semibold text-navy-900 outline-none focus:border-amber-500"
+              >
+                <option value="all">Semua Tipe</option>
+                <option value="Album">Album</option>
+                <option value="EP">EP</option>
+                <option value="Single">Single</option>
+                <option value="Live">Live</option>
+                <option value="Compilation">Compilation</option>
+              </select>
+              <ChevronDown
+                size={14}
+                aria-hidden="true"
+                className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
+              />
+            </div>
 
             {(["all", "published", "draft"] as const).map((st) => (
               <button
