@@ -283,7 +283,7 @@ export default function AdminSettingsPage() {
 
               <ToggleRow
                 label="Wajibkan catatan moderasi"
-                description="Moderator wajib mengisi alasan 3–500 karakter pada setiap aksi"
+                description="Admin wajib mengisi alasan 3–500 karakter pada setiap aksi"
                 checked={requireNote}
                 onChange={setRequireNote}
               />

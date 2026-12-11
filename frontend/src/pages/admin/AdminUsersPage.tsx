@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Download, Loader2, Plus, Search, Shield } from "lucide-react";
+import { ChevronDown, Download, Loader2, Plus, Search, Shield } from "lucide-react";
 import { toast } from "sonner";
+import { useAuth } from "@/context/AuthContext";
 import {
   Dialog,
   DialogContent,
@@ -48,8 +49,72 @@ const STATUS_CHIPS: { label: string; value: AdminUserStatus | "all" }[] = [
   { label: "Banned", value: "banned" },
 ];
 
+const STATUS_OPTIONS_BY_CURRENT: Record<
+  AdminUserStatus,
+  { value: AdminUserStatus; label: string }[]
+> = {
+  active: [
+    { value: "suspended", label: "Suspended (Tangguhkan sementara)" },
+    { value: "banned", label: "Banned (Blokir permanen)" },
+  ],
+  suspended: [
+    { value: "active", label: "Active (Aktifkan kembali)" },
+    { value: "banned", label: "Banned (Eskalasi blokir permanen)" },
+  ],
+  banned: [
+    { value: "active", label: "Active (Unban & aktifkan kembali)" },
+    { value: "suspended", label: "Suspended (Unban ke status ditangguhkan)" },
+  ],
+};
+
+function getStatusModalCopy(user: AdminUserItem, targetStatus: AdminUserStatus) {
+  if (user.status === "banned") {
+    return {
+      title: "Konfirmasi Unban User",
+      description: `Cabut status banned akun @${user.username}. Alasan pencabutan ban wajib dicatat ke audit log.`,
+      reasonLabel: "Alasan unban (wajib, 3–500 karakter)",
+      reasonPlaceholder:
+        "Contoh: Banding diterima setelah verifikasi, akun dipulihkan...",
+      submitLabel: "Konfirmasi Unban",
+      submitClass: "bg-amber-500 hover:bg-amber-600",
+    };
+  }
+  if (targetStatus === "banned") {
+    return {
+      title: "Konfirmasi Ban Permanen",
+      description: `Ubah status akun @${user.username} dari "${user.status}" menjadi banned permanen.`,
+      reasonLabel: "Alasan ban permanen (wajib, 3–500 karakter)",
+      reasonPlaceholder:
+        "Tuliskan pelanggaran atau alasan ban permanen untuk audit log...",
+      submitLabel: "Ban User",
+      submitClass: "bg-red-700 hover:bg-red-800",
+    };
+  }
+  if (targetStatus === "suspended") {
+    return {
+      title: "Konfirmasi Suspend User",
+      description: `Tangguhkan sementara akun @${user.username} dari status "${user.status}".`,
+      reasonLabel: "Alasan suspend (wajib, 3–500 karakter)",
+      reasonPlaceholder:
+        "Tuliskan alasan penangguhan sementara untuk audit log...",
+      submitLabel: "Suspend User",
+      submitClass: "bg-red-600 hover:bg-red-700",
+    };
+  }
+  return {
+    title: "Konfirmasi Aktivasi User",
+    description: `Aktifkan kembali akun @${user.username} dari status "${user.status}".`,
+    reasonLabel: "Alasan aktivasi (wajib, 3–500 karakter)",
+    reasonPlaceholder: "Tuliskan alasan pengaktifan kembali akun...",
+    submitLabel: "Activate User",
+    submitClass: "bg-emerald-600 hover:bg-emerald-700",
+  };
+}
+
 export default function AdminUsersPage() {
+  const { user: authUser } = useAuth();
   const { permissions, user: currentStaff } = useAdminPermissions();
+  const currentUserId = currentStaff?.id ?? authUser?.id;
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<AdminUserStatus | "all">("all");
@@ -110,8 +175,11 @@ export default function AdminUsersPage() {
         status: statusModal.targetStatus,
         reason: cleanReason,
       });
+      const isUnban = statusModal.user.status === "banned";
       toast.success(
-        `Status @${statusModal.user.username} berhasil diubah menjadi ${statusModal.targetStatus}.`
+        isUnban
+          ? `@${statusModal.user.username} berhasil di-unban (status: ${statusModal.targetStatus}).`
+          : `Status @${statusModal.user.username} berhasil diubah menjadi ${statusModal.targetStatus}.`
       );
       setStatusModal(null);
     } catch (err) {
@@ -171,7 +239,7 @@ export default function AdminUsersPage() {
         <div>
           <h1 className="text-2xl font-bold text-navy-900">Users Management</h1>
           <p className="mt-1 text-sm text-slate-600">
-            Kelola status akun, peran staf, dan pantau aktivitas review member.
+            Kelola status akun, peran admin, dan pantau aktivitas review member.
           </p>
         </div>
 
@@ -250,20 +318,25 @@ export default function AdminUsersPage() {
               );
             })}
 
-            <select
-              aria-label="Filter role"
-              value={roleFilter}
-              onChange={(e) => {
-                setRoleFilter(e.target.value as AdminUserRole | "all");
-                setPage(1);
-              }}
-              className="h-8 rounded-lg border border-gray-200 bg-white px-2.5 text-xs font-semibold text-navy-900 outline-none focus:border-amber-500"
-            >
-              <option value="all">Semua Role</option>
-              <option value="member">Member</option>
-              <option value="moderator">Moderator</option>
-              <option value="admin">Admin</option>
-            </select>
+            <div className="relative">
+              <select
+                aria-label="Filter role"
+                value={roleFilter}
+                onChange={(e) => {
+                  setRoleFilter(e.target.value as AdminUserRole | "all");
+                  setPage(1);
+                }}
+                className="h-8 appearance-none rounded-lg border border-gray-200 bg-white pl-3.5 pr-9 text-xs font-semibold text-navy-900 outline-none focus:border-amber-500"
+              >
+                <option value="all">Semua Role</option>
+                <option value="member">Member</option>
+                <option value="admin">Admin</option>
+              </select>
+              <ChevronDown
+                size={14}
+                className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
+              />
+            </div>
           </div>
         </div>
       </div>
@@ -297,12 +370,21 @@ export default function AdminUsersPage() {
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {users.map((u) => {
-                  const isSelf = currentStaff?.id === u.id;
+                  const isSelf = currentUserId === u.id;
                   const nextStatus: AdminUserStatus =
                     u.status === "active" ? "suspended" : "active";
-                  const canModTouch =
-                    permissions.canBanUsers ||
-                    (u.role === "member" && u.status !== "banned");
+                  const statusBtnLabel =
+                    u.status === "active"
+                      ? "Suspend"
+                      : u.status === "suspended"
+                        ? "Activate"
+                        : "Unban";
+                  const statusBtnClass =
+                    u.status === "active"
+                      ? "border-red-200 bg-red-50 text-red-700 hover:bg-red-100"
+                      : u.status === "suspended"
+                        ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                        : "border-amber-400 bg-amber-50 text-amber-800 hover:bg-amber-100";
 
                   return (
                     <tr key={u.id} className="hover:bg-slate-50/60">
@@ -315,12 +397,19 @@ export default function AdminUsersPage() {
                             size="sm"
                           />
                           <div className="min-w-0">
-                            <p className="truncate font-semibold text-navy-900">
-                              {u.displayName || u.username}{" "}
-                              <span className="font-normal text-slate-500">
-                                @{u.username}
-                              </span>
-                            </p>
+                            <div className="flex items-center gap-1.5">
+                              <p className="truncate font-semibold text-navy-900">
+                                {u.displayName || u.username}{" "}
+                                <span className="font-normal text-slate-500">
+                                  @{u.username}
+                                </span>
+                              </p>
+                              {isSelf && (
+                                <span className="inline-flex shrink-0 items-center rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-800">
+                                  You
+                                </span>
+                              )}
+                            </div>
                             <p className="truncate text-xs text-slate-500">
                               {u.email ?? "—"}
                             </p>
@@ -352,32 +441,30 @@ export default function AdminUsersPage() {
                         <div className="flex items-center justify-end gap-2">
                           <button
                             type="button"
-                            disabled={isSelf || !canModTouch}
+                            disabled={isSelf}
                             title={
                               isSelf
-                                ? "Tidak bisa mengubah akun sendiri"
-                                : !canModTouch
-                                  ? "Butuh akses admin"
-                                  : undefined
+                                ? "Cannot modify your own account"
+                                : u.status === "banned"
+                                  ? "Unban user (alasan wajib)"
+                                  : u.status === "active"
+                                    ? "Suspend atau ban user"
+                                    : "Aktifkan kembali atau eskalasi ke ban"
                             }
                             onClick={() => openStatusDialog(u, nextStatus)}
-                            className={`rounded-md border px-2.5 py-1 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-40 ${
-                              u.status === "active"
-                                ? "border-red-200 bg-red-50 text-red-700 hover:bg-red-100"
-                                : "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
-                            }`}
+                            className={`rounded-md border px-2.5 py-1 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-40 ${statusBtnClass}`}
                           >
-                            {u.status === "active" ? "Suspend" : "Activate"}
+                            {statusBtnLabel}
                           </button>
 
                           <button
                             type="button"
                             disabled={isSelf || !permissions.canChangeRoles}
                             title={
-                              !permissions.canChangeRoles
-                                ? "Butuh akses admin"
-                                : isSelf
-                                  ? "Tidak bisa mengubah role sendiri"
+                              isSelf
+                                ? "Cannot modify your own account"
+                                : !permissions.canChangeRoles
+                                  ? "Butuh akses admin"
                                   : "Ubah role"
                             }
                             onClick={() => openRoleDialog(u)}
@@ -418,88 +505,96 @@ export default function AdminUsersPage() {
       {/* Modal Ubah Status */}
       <Dialog open={Boolean(statusModal)} onOpenChange={(o) => !o && setStatusModal(null)}>
         <DialogContent className="sm:max-w-md bg-white p-6">
-          <DialogHeader>
-            <DialogTitle className="text-lg font-bold text-navy-900">
-              Konfirmasi Perubahan Status User
-            </DialogTitle>
-            <DialogDescription>
-              {statusModal
-                ? `Ubah status akun @${statusModal.user.username} dari "${statusModal.user.status}" menjadi:`
-                : ""}
-            </DialogDescription>
-          </DialogHeader>
+          {statusModal && (() => {
+            const copy = getStatusModalCopy(statusModal.user, statusModal.targetStatus);
+            const allowedOptions = STATUS_OPTIONS_BY_CURRENT[statusModal.user.status];
+            return (
+              <>
+                <DialogHeader>
+                  <DialogTitle className="text-lg font-bold text-navy-900">
+                    {copy.title}
+                  </DialogTitle>
+                  <DialogDescription>{copy.description}</DialogDescription>
+                </DialogHeader>
 
-          {statusModal && (
-            <form onSubmit={handleConfirmStatus} className="space-y-4">
-              <div>
-                <label className="mb-1.5 block text-xs font-semibold uppercase text-slate-500">
-                  Status Baru
-                </label>
-                <select
-                  value={statusModal.targetStatus}
-                  onChange={(e) =>
-                    setStatusModal({
-                      ...statusModal,
-                      targetStatus: e.target.value as AdminUserStatus,
-                    })
-                  }
-                  className="h-10 w-full rounded-lg border border-gray-200 px-3 text-sm font-medium text-navy-900 outline-none focus:border-amber-500"
-                >
-                  <option value="active">Active</option>
-                  <option value="suspended">Suspended</option>
-                  <option value="banned" disabled={!permissions.canBanUsers}>
-                    Banned {!permissions.canBanUsers ? "(Khusus Admin)" : ""}
-                  </option>
-                </select>
-              </div>
+                <form onSubmit={handleConfirmStatus} className="space-y-4">
+                  <div>
+                    <label className="mb-1.5 block text-xs font-semibold uppercase text-slate-500">
+                      Status Baru
+                    </label>
+                    <div className="relative">
+                      <select
+                        value={statusModal.targetStatus}
+                        onChange={(e) =>
+                          setStatusModal({
+                            ...statusModal,
+                            targetStatus: e.target.value as AdminUserStatus,
+                          })
+                        }
+                        className="h-10 w-full appearance-none rounded-lg border border-gray-200 bg-white pl-3.5 pr-9 text-sm font-medium text-navy-900 outline-none focus:border-amber-500"
+                      >
+                        {allowedOptions.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                      <ChevronDown
+                        size={16}
+                        className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
+                      />
+                    </div>
+                  </div>
 
-              <div>
-                <label
-                  htmlFor="user-status-reason"
-                  className="mb-1.5 block text-sm font-semibold text-navy-900"
-                >
-                  Alasan perubahan (wajib, 3–500 karakter)
-                </label>
-                <textarea
-                  id="user-status-reason"
-                  rows={3}
-                  maxLength={500}
-                  value={reason}
-                  onChange={(e) => {
-                    setReason(e.target.value);
-                    if (reasonError) setReasonError("");
-                  }}
-                  placeholder="Tuliskan alasan moderasi untuk audit log..."
-                  className={`w-full rounded-lg border p-3 text-sm outline-none focus:ring-2 ${
-                    reasonError
-                      ? "border-red-500 focus:ring-red-200"
-                      : "border-gray-200 focus:border-amber-500 focus:ring-amber-500/20"
-                  }`}
-                />
-                <AdminFieldError message={reasonError} />
-              </div>
+                  <div>
+                    <label
+                      htmlFor="user-status-reason"
+                      className="mb-1.5 block text-sm font-semibold text-navy-900"
+                    >
+                      {copy.reasonLabel}
+                    </label>
+                    <textarea
+                      id="user-status-reason"
+                      rows={3}
+                      maxLength={500}
+                      value={reason}
+                      onChange={(e) => {
+                        setReason(e.target.value);
+                        if (reasonError) setReasonError("");
+                      }}
+                      placeholder={copy.reasonPlaceholder}
+                      className={`w-full rounded-lg border p-3 text-sm outline-none focus:ring-2 ${
+                        reasonError
+                          ? "border-red-500 focus:ring-red-200"
+                          : "border-gray-200 focus:border-amber-500 focus:ring-amber-500/20"
+                      }`}
+                    />
+                    <AdminFieldError message={reasonError} />
+                  </div>
 
-              <DialogFooter className="bg-transparent border-0 p-0 m-0">
-                <button
-                  type="button"
-                  onClick={() => setStatusModal(null)}
-                  className="rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-navy-900 hover:bg-gray-50"
-                >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  disabled={statusMutation.isPending}
-                  className="inline-flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-60"
-                >
-                  {statusMutation.isPending && (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  )}
-                  Simpan status
-                </button>
-              </DialogFooter>
-            </form>
-          )}
+                  <DialogFooter className="bg-transparent border-0 p-0 m-0">
+                    <button
+                      type="button"
+                      onClick={() => setStatusModal(null)}
+                      className="rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-navy-900 hover:bg-gray-50"
+                    >
+                      Batal
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={statusMutation.isPending}
+                      className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold text-white disabled:opacity-60 ${copy.submitClass}`}
+                    >
+                      {statusMutation.isPending && (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      )}
+                      {copy.submitLabel}
+                    </button>
+                  </DialogFooter>
+                </form>
+              </>
+            );
+          })()}
         </DialogContent>
       </Dialog>
 
@@ -521,20 +616,25 @@ export default function AdminUsersPage() {
                 <label className="mb-1.5 block text-xs font-semibold uppercase text-slate-500">
                   Role Baru
                 </label>
-                <select
-                  value={roleModal.targetRole}
-                  onChange={(e) =>
-                    setRoleModal({
-                      ...roleModal,
-                      targetRole: e.target.value as AdminUserRole,
-                    })
-                  }
-                  className="h-10 w-full rounded-lg border border-gray-200 px-3 text-sm font-medium text-navy-900 outline-none focus:border-amber-500"
-                >
-                  <option value="member">Member</option>
-                  <option value="moderator">Moderator</option>
-                  <option value="admin">Admin</option>
-                </select>
+                <div className="relative">
+                  <select
+                    value={roleModal.targetRole}
+                    onChange={(e) =>
+                      setRoleModal({
+                        ...roleModal,
+                        targetRole: e.target.value as AdminUserRole,
+                      })
+                    }
+                    className="h-10 w-full appearance-none rounded-lg border border-gray-200 bg-white pl-3.5 pr-9 text-sm font-medium text-navy-900 outline-none focus:border-amber-500"
+                  >
+                    <option value="member">Member</option>
+                    <option value="admin">Admin</option>
+                  </select>
+                  <ChevronDown
+                    size={16}
+                    className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
+                  />
+                </div>
               </div>
 
               <div>
@@ -553,7 +653,7 @@ export default function AdminUsersPage() {
                     setReason(e.target.value);
                     if (reasonError) setReasonError("");
                   }}
-                  placeholder="Contoh: Promosi menjadi moderator komunitas..."
+                  placeholder="Contoh: Promosi menjadi admin GrooveLog..."
                   className={`w-full rounded-lg border p-3 text-sm outline-none focus:ring-2 ${
                     reasonError
                       ? "border-red-500 focus:ring-red-200"

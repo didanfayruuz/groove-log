@@ -19,8 +19,13 @@ export function canChangeUserStatus(args: {
 }): PolicyDecision {
   const { actor, target, newStatus } = args;
 
-  if (actor.role !== "admin" && actor.role !== "moderator") {
-    return { ok: false, status: 403, code: "FORBIDDEN", message: "Kamu tidak punya akses" };
+  if (actor.role !== "admin") {
+    return {
+      ok: false,
+      status: 403,
+      code: "ADMIN_ONLY_ACTION",
+      message: "Hanya admin yang boleh mengubah status pengguna",
+    };
   }
   if (actor.id === target.id) {
     return {
@@ -37,25 +42,6 @@ export function canChangeUserStatus(args: {
       code: "STATUS_UNCHANGED",
       message: `Status user sudah '${newStatus}'`,
     };
-  }
-
-  if (actor.role === "moderator") {
-    if (target.role !== "member") {
-      return {
-        ok: false,
-        status: 403,
-        code: "INSUFFICIENT_ROLE",
-        message: "Moderator hanya boleh mengubah status akun member",
-      };
-    }
-    if (newStatus === "banned" || target.status === "banned") {
-      return {
-        ok: false,
-        status: 403,
-        code: "ADMIN_ONLY_ACTION",
-        message: "Tindakan ban dan unban hanya boleh dilakukan oleh admin",
-      };
-    }
   }
 
   return { ok: true };
@@ -93,12 +79,12 @@ export function canChangeUserRole(args: {
       message: `Role user sudah '${newRole}'`,
     };
   }
-  if ((newRole === "moderator" || newRole === "admin") && target.status !== "active") {
+  if (newRole === "admin" && target.status !== "active") {
     return {
       ok: false,
       status: 409,
       code: "TARGET_NOT_ACTIVE",
-      message: "Akun yang tidak aktif tidak bisa dipromosikan menjadi staf",
+      message: "Akun yang tidak aktif tidak bisa dipromosikan menjadi admin",
     };
   }
 
@@ -141,7 +127,7 @@ export function wouldRemoveLastActiveAdmin(args: {
   return remaining.length === 0;
 }
 
-// 5. Penyembunyian email untuk moderator
+// 5. Penyembunyian email untuk non-admin
 export function shapeUserForActor<T extends { email: string | null }>(
   user: T,
   actor: ActorInfo
@@ -155,16 +141,15 @@ export function shapeUserForActor<T extends { email: string | null }>(
 // 6. Matriks permissions untuk GET /api/admin/me
 export function buildPermissions(role: UserRole) {
   const isAdmin = role === "admin";
-  const isStaff = role === "admin" || role === "moderator";
   return {
-    canViewStats: isStaff,
+    canViewStats: isAdmin,
     canViewEmails: isAdmin,
     canBanUsers: isAdmin,
     canChangeRoles: isAdmin,
-    canHideReviews: isStaff,
-    canManageReports: isStaff,
+    canHideReviews: isAdmin,
+    canManageReports: isAdmin,
     canManageCatalog: isAdmin,
-    canViewLogs: isStaff,
+    canViewLogs: isAdmin,
   };
 }
 
@@ -193,7 +178,23 @@ export type LogMetadataInput =
 
 export function buildLogMetadata(input: LogMetadataInput): Record<string, unknown> {
   switch (input.action) {
-    case "user.status_change":
+    case "user.status_change": {
+      const operation =
+        input.from === "banned"
+          ? "unban"
+          : input.to === "banned"
+            ? "ban"
+            : input.to === "suspended"
+              ? "suspend"
+              : "activate";
+      return {
+        from: input.from,
+        to: input.to,
+        fromStatus: input.from,
+        toStatus: input.to,
+        operation,
+      };
+    }
     case "user.role_change":
       return { from: input.from, to: input.to };
     case "review.hide":

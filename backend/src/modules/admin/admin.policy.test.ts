@@ -15,7 +15,7 @@ import {
 } from "./admin.policy";
 
 const adminActor = { id: "a-1", role: "admin" as const };
-const modActor = { id: "m-1", role: "moderator" as const };
+const memberActor = { id: "u-9", role: "member" as const };
 
 test("canChangeUserStatus: diri sendiri & status tidak berubah ditolak", () => {
   const selfRes = canChangeUserStatus({
@@ -35,11 +35,20 @@ test("canChangeUserStatus: diri sendiri & status tidak berubah ditolak", () => {
   if (!sameRes.ok) assert.equal(sameRes.code, "STATUS_UNCHANGED");
 });
 
-test("canChangeUserStatus: matriks moderator vs admin", () => {
-  // Moderator boleh active <-> suspended pada member
+test("canChangeUserStatus: hanya admin, mendukung suspend/ban/unban", () => {
+  // Member ditolak
+  const byMember = canChangeUserStatus({
+    actor: memberActor,
+    target: { id: "u-1", role: "member", status: "active" },
+    newStatus: "suspended",
+  });
+  assert.equal(byMember.ok, false);
+  if (!byMember.ok) assert.equal(byMember.code, "ADMIN_ONLY_ACTION");
+
+  // Admin boleh suspend, ban, activate, dan unban (banned -> active / suspended)
   assert.equal(
     canChangeUserStatus({
-      actor: modActor,
+      actor: adminActor,
       target: { id: "u-1", role: "member", status: "active" },
       newStatus: "suspended",
     }).ok,
@@ -47,63 +56,51 @@ test("canChangeUserStatus: matriks moderator vs admin", () => {
   );
   assert.equal(
     canChangeUserStatus({
-      actor: modActor,
-      target: { id: "u-1", role: "member", status: "suspended" },
+      actor: adminActor,
+      target: { id: "u-1", role: "member", status: "active" },
+      newStatus: "banned",
+    }).ok,
+    true
+  );
+  assert.equal(
+    canChangeUserStatus({
+      actor: adminActor,
+      target: { id: "u-1", role: "member", status: "banned" },
       newStatus: "active",
     }).ok,
     true
   );
-
-  // Moderator TIDAK boleh ban atau unban
-  const banAttempt = canChangeUserStatus({
-    actor: modActor,
-    target: { id: "u-1", role: "member", status: "active" },
-    newStatus: "banned",
-  });
-  assert.equal(banAttempt.ok, false);
-  if (!banAttempt.ok) assert.equal(banAttempt.code, "ADMIN_ONLY_ACTION");
-
-  const unbanAttempt = canChangeUserStatus({
-    actor: modActor,
-    target: { id: "u-1", role: "member", status: "banned" },
-    newStatus: "active",
-  });
-  assert.equal(unbanAttempt.ok, false);
-  if (!unbanAttempt.ok) assert.equal(unbanAttempt.code, "ADMIN_ONLY_ACTION");
-
-  // Moderator TIDAK boleh menarget moderator/admin lain
-  const targetStaff = canChangeUserStatus({
-    actor: modActor,
-    target: { id: "m-2", role: "moderator", status: "active" },
-    newStatus: "suspended",
-  });
-  assert.equal(targetStaff.ok, false);
-  if (!targetStaff.ok) assert.equal(targetStaff.code, "INSUFFICIENT_ROLE");
-
-  // Admin boleh ban & unban siapa pun selain dirinya
   assert.equal(
     canChangeUserStatus({
       actor: adminActor,
-      target: { id: "m-1", role: "moderator", status: "active" },
-      newStatus: "banned",
+      target: { id: "u-1", role: "member", status: "banned" },
+      newStatus: "suspended",
     }).ok,
     true
   );
 });
 
 test("canChangeUserRole: hanya admin, tidak boleh diri sendiri, tidak boleh promosi user non-aktif", () => {
-  const byMod = canChangeUserRole({
-    actor: modActor,
+  const byMember = canChangeUserRole({
+    actor: memberActor,
     target: { id: "u-1", role: "member", status: "active" },
-    newRole: "moderator",
+    newRole: "admin",
   });
-  assert.equal(byMod.ok, false);
-  if (!byMod.ok) assert.equal(byMod.code, "ADMIN_ONLY_ACTION");
+  assert.equal(byMember.ok, false);
+  if (!byMember.ok) assert.equal(byMember.code, "ADMIN_ONLY_ACTION");
+
+  const selfRole = canChangeUserRole({
+    actor: adminActor,
+    target: { id: "a-1", role: "admin", status: "active" },
+    newRole: "member",
+  });
+  assert.equal(selfRole.ok, false);
+  if (!selfRole.ok) assert.equal(selfRole.code, "CANNOT_MODIFY_SELF");
 
   const promoteSuspended = canChangeUserRole({
     actor: adminActor,
     target: { id: "u-1", role: "member", status: "suspended" },
-    newRole: "moderator",
+    newRole: "admin",
   });
   assert.equal(promoteSuspended.ok, false);
   if (!promoteSuspended.ok) assert.equal(promoteSuspended.code, "TARGET_NOT_ACTIVE");
@@ -112,7 +109,7 @@ test("canChangeUserRole: hanya admin, tidak boleh diri sendiri, tidak boleh prom
     canChangeUserRole({
       actor: adminActor,
       target: { id: "u-1", role: "member", status: "active" },
-      newRole: "moderator",
+      newRole: "admin",
     }).ok,
     true
   );
@@ -120,15 +117,16 @@ test("canChangeUserRole: hanya admin, tidak boleh diri sendiri, tidak boleh prom
 
 test("canManageCatalog & buildPermissions & shapeUserForActor", () => {
   assert.equal(canManageCatalog({ actor: adminActor }).ok, true);
-  assert.equal(canManageCatalog({ actor: modActor }).ok, false);
+  assert.equal(canManageCatalog({ actor: memberActor }).ok, false);
 
   assert.equal(buildPermissions("admin").canManageCatalog, true);
-  assert.equal(buildPermissions("moderator").canManageCatalog, false);
-  assert.equal(buildPermissions("moderator").canHideReviews, true);
+  assert.equal(buildPermissions("admin").canHideReviews, true);
+  assert.equal(buildPermissions("member").canManageCatalog, false);
+  assert.equal(buildPermissions("member").canHideReviews, false);
 
   const sample = { id: "u-1", username: "rina", email: "rina@groovelog.local" };
   assert.equal(shapeUserForActor(sample, adminActor).email, "rina@groovelog.local");
-  assert.equal(shapeUserForActor(sample, modActor).email, null);
+  assert.equal(shapeUserForActor(sample, memberActor).email, null);
 });
 
 test("wouldRemoveLastActiveAdmin: satu admin vs dua admin vs admin non-aktif", () => {
@@ -144,7 +142,7 @@ test("wouldRemoveLastActiveAdmin: satu admin vs dua admin vs admin non-aktif", (
   assert.equal(
     wouldRemoveLastActiveAdmin({
       target: targetAdmin,
-      newRole: "moderator",
+      newRole: "member",
       activeAdminIds: ["a-1", "a-2"],
     }),
     false
@@ -159,7 +157,7 @@ test("wouldRemoveLastActiveAdmin: satu admin vs dua admin vs admin non-aktif", (
   );
 });
 
-test("buildLogMetadata: tidak membocorkan data pribadi", () => {
+test("buildLogMetadata: tidak membocorkan data pribadi & catat operasi unban", () => {
   const m = buildLogMetadata({
     action: "review.hide",
     reviewId: "r-1",
@@ -167,6 +165,19 @@ test("buildLogMetadata: tidak membocorkan data pribadi", () => {
     authorId: "u-1",
   });
   assert.deepEqual(m, { reviewId: "r-1", albumId: "al-1", authorId: "u-1" });
+
+  const unbanMeta = buildLogMetadata({
+    action: "user.status_change",
+    from: "banned",
+    to: "active",
+  });
+  assert.deepEqual(unbanMeta, {
+    from: "banned",
+    to: "active",
+    fromStatus: "banned",
+    toStatus: "active",
+    operation: "unban",
+  });
 });
 
 test("computeChangedFields: urutan artistIds sensitif, urutan genreIds tidak sensitif", () => {

@@ -24,7 +24,7 @@ export default function AuthLayout({
     const state = location.state as {
       from?: { pathname: string; search?: string };
     } | null;
-    const isStaff = user.role === "admin" || user.role === "moderator";
+    const isStaff = user.role === "admin";
     const fromPath = state?.from
       ? `${state.from.pathname}${state.from.search ?? ""}`
       : null;

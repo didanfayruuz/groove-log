@@ -14,7 +14,7 @@ export default function AdminRoute() {
     return <Navigate to="/suspended" replace />;
   }
 
-  if (user.role !== "admin" && user.role !== "moderator") {
+  if (user.role !== "admin") {
     return <Navigate to="/403" replace />;
   }
 

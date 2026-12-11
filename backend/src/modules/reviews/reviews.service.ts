@@ -148,7 +148,7 @@ export async function createReview(userId: string, albumId: string, input: Creat
 export async function updateReview(userId: string, id: string, input: UpdateReviewInput) {
   const existing = await findOwned(userId, id);
   if (existing.moderationStatus === "hidden") {
-    throw new AppError(403, "Review disembunyikan moderator dan tidak bisa diubah", "REVIEW_HIDDEN");
+    throw new AppError(403, "Review disembunyikan admin dan tidak bisa diubah", "REVIEW_HIDDEN");
   }
 
   const patch: Partial<typeof reviews.$inferInsert> = { updatedAt: new Date() };
@@ -203,7 +203,7 @@ export async function listUserReviews(
     .from(users)
     .where(eq(users.username, username))
     .limit(1);
-  const isStaff = Boolean(viewer && (viewer.role === "admin" || viewer.role === "moderator"));
+  const isStaff = Boolean(viewer && viewer.role === "admin");
   if (!owner || (owner.status !== "active" && !isStaff)) {
     throw new AppError(404, "User tidak ditemukan", "USER_NOT_FOUND");
   }

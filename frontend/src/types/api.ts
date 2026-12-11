@@ -1,5 +1,5 @@
 // ===== Umum =====
-export type Role = "member" | "user" | "moderator" | "admin";
+export type Role = "member" | "admin";
 export type Visibility = "public" | "private";
 
 export interface Pagination {
@@ -273,7 +273,7 @@ export interface ModerationLogItem {
   reason: string;
   metadata: Record<string, unknown> | null;
   createdAt: string;
-  actor: { id: string; username: string; role: "member" | "moderator" | "admin" };
+  actor: { id: string; username: string; role: "member" | "admin" };
   target: Record<string, unknown> | null;
 }
 
@@ -467,7 +467,7 @@ export interface AdminReportItem {
   resolvedAt: string | null;
   resolutionNote: string | null;
   reporter: { id: string; username: string; displayName: string | null } | null;
-  resolvedBy: { id: string; username: string; role: "member" | "moderator" | "admin" } | null;
+  resolvedBy: { id: string; username: string; role: "member" | "admin" } | null;
   openReportCountForReview: number;
   review: {
     id: string;

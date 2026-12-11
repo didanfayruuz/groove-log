@@ -39,7 +39,7 @@ export default function AdminSidebar() {
             <img src={logo} alt="GrooveLog" className="h-7 w-auto" />
           </Link>
           <span className="rounded-full bg-amber-500 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#1A1206]">
-            {user?.role === "moderator" ? "MOD" : "ADMIN"}
+            ADMIN
           </span>
         </div>
 

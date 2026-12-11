@@ -145,7 +145,7 @@ export default function AdminDashboardPage() {
             <div>
               <h2 className="text-base font-bold text-navy-900">Reported reviews</h2>
               <p className="text-xs text-slate-500">
-                Antrean laporan terbaru yang menunggu tindakan moderator
+                Antrean laporan terbaru yang menunggu tindakan admin
               </p>
             </div>
             <Link

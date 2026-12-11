@@ -18,7 +18,7 @@ export default function Navbar() {
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState("");
 
-  const isStaff = user?.role === "admin" || user?.role === "moderator";
+  const isStaff = user?.role === "admin";
 
   const handleSearch = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();

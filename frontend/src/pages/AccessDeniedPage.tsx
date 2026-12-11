@@ -7,7 +7,7 @@ export default function AccessDeniedPage() {
       <h1 className="mt-3 text-2xl font-bold text-navy-950 sm:text-3xl">Access denied</h1>
       <p className="mt-2 max-w-md text-sm text-slate-500">
         You don&apos;t have permission to open this page. The admin area is only available to Admin
-        and Moderator accounts.
+        accounts.
       </p>
       <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
         <Link

@@ -44,7 +44,7 @@ export default function ReviewCommentsModal({
   const comments = data?.data ?? [];
   const totalCount = data?.meta.total ?? review?.commentCount ?? 0;
   const writer = review?.author ?? review?.user;
-  const isStaff = user?.role === "admin" || user?.role === "moderator";
+  const isStaff = user?.role === "admin";
 
   const trimmed = body.trim();
   const tooLong = body.length > 500;

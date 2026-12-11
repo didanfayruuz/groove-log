@@ -14,7 +14,7 @@ import type {
 const BASE_URL = import.meta.env.VITE_API_URL;
 
 export type AdminUserStatus = "active" | "suspended" | "banned";
-export type AdminUserRole = "member" | "moderator" | "admin";
+export type AdminUserRole = "member" | "admin";
 export type AdminReviewStatus = "published" | "hidden";
 export type AdminTargetType = "user" | "review" | "album" | "report" | "comment";
 
