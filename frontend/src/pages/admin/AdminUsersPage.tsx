@@ -326,7 +326,7 @@ export default function AdminUsersPage() {
                   setRoleFilter(e.target.value as AdminUserRole | "all");
                   setPage(1);
                 }}
-                className="h-8 appearance-none rounded-lg border border-gray-200 bg-white pl-3.5 pr-9 text-xs font-semibold text-navy-900 outline-none focus:border-amber-500"
+                className="h-8 cursor-pointer appearance-none rounded-lg border border-gray-200 bg-white pl-3.5 pr-9 text-xs font-semibold text-navy-900 outline-none focus:border-amber-500"
               >
                 <option value="all">Semua Role</option>
                 <option value="member">Member</option>
@@ -531,7 +531,7 @@ export default function AdminUsersPage() {
                             targetStatus: e.target.value as AdminUserStatus,
                           })
                         }
-                        className="h-10 w-full appearance-none rounded-lg border border-gray-200 bg-white pl-3.5 pr-9 text-sm font-medium text-navy-900 outline-none focus:border-amber-500"
+                        className="h-10 w-full cursor-pointer appearance-none rounded-lg border border-gray-200 bg-white pl-3.5 pr-9 text-sm font-medium text-navy-900 outline-none focus:border-amber-500"
                       >
                         {allowedOptions.map((opt) => (
                           <option key={opt.value} value={opt.value}>

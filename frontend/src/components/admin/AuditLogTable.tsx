@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ChevronDown } from "lucide-react";
 import type { ModerationAction } from "@/types/api";
 import type { AdminTargetType } from "@/features/admin/adminApi";
 import { useAdminLogs } from "@/features/admin/useAdminLogs";
@@ -26,11 +27,7 @@ export default function AuditLogTable() {
   const meta = logsQuery.data?.meta;
 
   return (
-    <section
-      id="audit-log"
-      className="rounded-xl border border-gray-200 bg-white shadow-xs"
-    >
-      {/* Extension non-destruktif di bawah halaman Pengaturan untuk memenuhi kebutuhan Audit Log pada roadmap */}
+    <section className="rounded-xl border border-gray-200 bg-white shadow-xs">
       <div className="border-b border-gray-100 p-5">
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
           <div>
@@ -41,43 +38,55 @@ export default function AuditLogTable() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <select
-              aria-label="Filter target type"
-              value={targetType}
-              onChange={(e) => {
-                setTargetType(e.target.value as AdminTargetType | "");
-                setPage(1);
-              }}
-              className="h-9 rounded-lg border border-gray-200 bg-white px-2.5 text-xs font-medium text-navy-900"
-            >
-              <option value="">Semua Target</option>
-              <option value="user">User</option>
-              <option value="review">Review</option>
-              <option value="report">Report</option>
-              <option value="album">Album</option>
-              <option value="comment">Comment</option>
-            </select>
+            <div className="relative">
+              <select
+                aria-label="Filter target type"
+                value={targetType}
+                onChange={(e) => {
+                  setTargetType(e.target.value as AdminTargetType | "");
+                  setPage(1);
+                }}
+                className="h-9 cursor-pointer appearance-none rounded-lg border border-gray-200 bg-white pl-3.5 pr-9 text-xs font-medium text-navy-900 outline-none focus:border-amber-500"
+              >
+                <option value="">Semua Target</option>
+                <option value="user">User</option>
+                <option value="review">Review</option>
+                <option value="report">Report</option>
+                <option value="album">Album</option>
+                <option value="comment">Comment</option>
+              </select>
+              <ChevronDown
+                size={14}
+                className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
+              />
+            </div>
 
-            <select
-              aria-label="Filter aksi"
-              value={action}
-              onChange={(e) => {
-                setAction(e.target.value as ModerationAction | "");
-                setPage(1);
-              }}
-              className="h-9 rounded-lg border border-gray-200 bg-white px-2.5 text-xs font-medium text-navy-900"
-            >
-              <option value="">Semua Aksi</option>
-              <option value="user.status_change">user.status_change</option>
-              <option value="user.role_change">user.role_change</option>
-              <option value="review.hide">review.hide</option>
-              <option value="review.restore">review.restore</option>
-              <option value="report.resolve">report.resolve</option>
-              <option value="report.dismiss">report.dismiss</option>
-              <option value="catalog.create">catalog.create</option>
-              <option value="catalog.update">catalog.update</option>
-              <option value="comment.hide">comment.hide</option>
-            </select>
+            <div className="relative">
+              <select
+                aria-label="Filter aksi"
+                value={action}
+                onChange={(e) => {
+                  setAction(e.target.value as ModerationAction | "");
+                  setPage(1);
+                }}
+                className="h-9 cursor-pointer appearance-none rounded-lg border border-gray-200 bg-white pl-3.5 pr-9 text-xs font-medium text-navy-900 outline-none focus:border-amber-500"
+              >
+                <option value="">Semua Aksi</option>
+                <option value="user.status_change">user.status_change</option>
+                <option value="user.role_change">user.role_change</option>
+                <option value="review.hide">review.hide</option>
+                <option value="review.restore">review.restore</option>
+                <option value="report.resolve">report.resolve</option>
+                <option value="report.dismiss">report.dismiss</option>
+                <option value="catalog.create">catalog.create</option>
+                <option value="catalog.update">catalog.update</option>
+                <option value="comment.hide">comment.hide</option>
+              </select>
+              <ChevronDown
+                size={14}
+                className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
+              />
+            </div>
 
             <input
               type="date"
