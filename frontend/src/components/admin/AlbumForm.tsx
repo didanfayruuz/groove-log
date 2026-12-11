@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowLeft, CheckCircle2, Disc3, Eye, Loader2, Trash2, Upload } from "lucide-react";
+import { ArrowLeft, CheckCircle2, ChevronDown, Disc3, Eye, Loader2, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import {
   Dialog,
@@ -268,19 +268,26 @@ export default function AlbumForm({
                 >
                   Tipe Rilis
                 </label>
-                <select
-                  id="album-type"
-                  disabled={!canManageCatalog}
-                  value={primaryType}
-                  onChange={(e) => setPrimaryType(e.target.value)}
-                  className="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm outline-none focus:border-amber-500 disabled:bg-gray-50"
-                >
-                  <option value="Album">Album</option>
-                  <option value="EP">EP</option>
-                  <option value="Single">Single</option>
-                  <option value="Live">Live</option>
-                  <option value="Compilation">Compilation</option>
-                </select>
+                <div className="relative">
+                  <select
+                    id="album-type"
+                    disabled={!canManageCatalog}
+                    value={primaryType}
+                    onChange={(e) => setPrimaryType(e.target.value)}
+                    className="h-10 w-full cursor-pointer appearance-none rounded-lg border border-gray-200 bg-white pl-3.5 pr-9 text-sm outline-none focus:border-amber-500 disabled:cursor-not-allowed disabled:bg-gray-50"
+                  >
+                    <option value="Album">Album</option>
+                    <option value="EP">EP</option>
+                    <option value="Single">Single</option>
+                    <option value="Live">Live</option>
+                    <option value="Compilation">Compilation</option>
+                  </select>
+                  <ChevronDown
+                    size={15}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
+                  />
+                </div>
               </div>
 
               <div>

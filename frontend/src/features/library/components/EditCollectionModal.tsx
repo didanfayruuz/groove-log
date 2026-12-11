@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { X } from "lucide-react";
+import { ChevronDown, X } from "lucide-react";
 import { toast } from "sonner";
 import { albumsApi, ApiError, libraryApi } from "@/services/api";
 import type { CollectionItem, CollectionStatus, UpdateCollectionPayload } from "@/types/api";
@@ -141,25 +141,32 @@ export default function EditCollectionModal({ item, onClose }: EditCollectionMod
             <label htmlFor="collection-release" className="block text-sm font-semibold text-navy-900">
               Edition / Release (Opsional)
             </label>
-            <select
-              id="collection-release"
-              value={releaseId}
-              onChange={(e) => setReleaseId(e.target.value)}
-              disabled={albumDetailQuery.isLoading}
-              className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm text-navy-900 outline-none focus:border-brand disabled:opacity-60"
-            >
-              <option value="">Any / No specific edition</option>
-              {releases.map((rel) => {
-                const year = rel.releaseDate?.slice(0, 4) || rel.date?.slice(0, 4);
-                const meta = [rel.format, rel.country, year].filter(Boolean).join(" • ");
-                return (
-                  <option key={rel.id} value={rel.id}>
-                    {rel.title || item.album.title}
-                    {meta ? ` (${meta})` : ""}
-                  </option>
-                );
-              })}
-            </select>
+            <div className="relative">
+              <select
+                id="collection-release"
+                value={releaseId}
+                onChange={(e) => setReleaseId(e.target.value)}
+                disabled={albumDetailQuery.isLoading}
+                className="w-full cursor-pointer appearance-none rounded-lg border border-gray-200 bg-white py-2.5 pl-3.5 pr-9 text-sm text-navy-900 outline-none focus:border-brand disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <option value="">Any / No specific edition</option>
+                {releases.map((rel) => {
+                  const year = rel.releaseDate?.slice(0, 4) || rel.date?.slice(0, 4);
+                  const meta = [rel.format, rel.country, year].filter(Boolean).join(" • ");
+                  return (
+                    <option key={rel.id} value={rel.id}>
+                      {rel.title || item.album.title}
+                      {meta ? ` (${meta})` : ""}
+                    </option>
+                  );
+                })}
+              </select>
+              <ChevronDown
+                size={15}
+                aria-hidden="true"
+                className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
+              />
+            </div>
           </div>
 
           {/* Personal Note */}

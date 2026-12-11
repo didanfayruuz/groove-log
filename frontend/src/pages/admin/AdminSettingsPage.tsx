@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Bell } from "lucide-react";
+import { Bell, ChevronDown } from "lucide-react";
 import { toast } from "sonner";
 import UserAvatar from "@/components/shared/UserAvatar";
 import { useAuth } from "@/context/AuthContext";
@@ -270,15 +270,23 @@ export default function AdminSettingsPage() {
                     Ambang batas laporan terbuka sebelum ditandai prioritas tinggi
                   </p>
                 </div>
-                <select
-                  value={autoHideThreshold}
-                  onChange={(e) => setAutoHideThreshold(e.target.value)}
-                  className="h-9 rounded-lg border border-gray-200 bg-white px-3 text-sm font-semibold text-navy-900"
-                >
-                  <option value="3">3 report</option>
-                  <option value="5">5 report</option>
-                  <option value="10">10 report</option>
-                </select>
+                <div className="relative shrink-0">
+                  <select
+                    aria-label="Ambang batas auto-hide"
+                    value={autoHideThreshold}
+                    onChange={(e) => setAutoHideThreshold(e.target.value)}
+                    className="h-9 cursor-pointer appearance-none rounded-lg border border-gray-200 bg-white pl-3.5 pr-9 text-sm font-semibold text-navy-900 outline-none focus:border-amber-500"
+                  >
+                    <option value="3">3 report</option>
+                    <option value="5">5 report</option>
+                    <option value="10">10 report</option>
+                  </select>
+                  <ChevronDown
+                    size={14}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
+                  />
+                </div>
               </div>
 
               <ToggleRow

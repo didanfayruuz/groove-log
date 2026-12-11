@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Search } from "lucide-react";
+import { ChevronDown, Search } from "lucide-react";
 import type { ReportReasonCategory, ReportStatus } from "@/types/api";
 import type { AdminReviewStatus } from "@/features/admin/adminApi";
 import { useAdminReports } from "@/features/admin/useAdminReports";
@@ -129,23 +129,30 @@ export default function AdminReviewsPage() {
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <select
-                  aria-label="Filter alasan report"
-                  value={reasonCategory}
-                  onChange={(e) => {
-                    setReasonCategory(e.target.value as ReportReasonCategory | "all");
-                    setReportPage(1);
-                  }}
-                  className="h-8 rounded-lg border border-gray-200 bg-white px-2.5 text-xs font-semibold text-navy-900 outline-none focus:border-amber-500"
-                >
-                  <option value="all">Semua Alasan</option>
-                  <option value="spam">Spam</option>
-                  <option value="harassment">Harassment</option>
-                  <option value="hate_speech">Hate Speech</option>
-                  <option value="spoiler">Spoiler</option>
-                  <option value="inappropriate">Inappropriate</option>
-                  <option value="other">Other</option>
-                </select>
+                <div className="relative">
+                  <select
+                    aria-label="Filter alasan report"
+                    value={reasonCategory}
+                    onChange={(e) => {
+                      setReasonCategory(e.target.value as ReportReasonCategory | "all");
+                      setReportPage(1);
+                    }}
+                    className="h-8 cursor-pointer appearance-none rounded-lg border border-gray-200 bg-white pl-3.5 pr-9 text-xs font-semibold text-navy-900 outline-none focus:border-amber-500"
+                  >
+                    <option value="all">Semua Alasan</option>
+                    <option value="spam">Spam</option>
+                    <option value="harassment">Harassment</option>
+                    <option value="hate_speech">Hate Speech</option>
+                    <option value="spoiler">Spoiler</option>
+                    <option value="inappropriate">Inappropriate</option>
+                    <option value="other">Other</option>
+                  </select>
+                  <ChevronDown
+                    size={14}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
+                  />
+                </div>
 
                 {REPORT_STATUS_CHIPS.map((chip) => {
                   const active = reportStatus === chip.value;
