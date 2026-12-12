@@ -222,6 +222,7 @@ export interface ReviewPayload {
 
 export interface ReviewListParams {
   sort?: "newest" | "highest" | "lowest";
+  rating?: number;
   page?: number;
   limit?: number;
 }
@@ -524,6 +525,16 @@ export interface UpdateProfilePayload {
   collectionVisibility?: Visibility;
 }
 
+export interface UserSearchItem {
+  id: string;
+  username: string;
+  displayName: string | null;
+  avatarUrl: string | null;
+  bio: string | null;
+  reviewCount: number;
+  followerCount: number;
+}
+
 export interface UserCollectionItem {
   id: string;
   status: "owned" | "listened";
@@ -558,6 +569,7 @@ export interface CollectionRelease {
 export interface CollectionItem {
   id: string;
   albumId?: string;
+  releaseId?: string | null;
   status: CollectionStatus;
   note: string | null;
   myRating?: number | null;
