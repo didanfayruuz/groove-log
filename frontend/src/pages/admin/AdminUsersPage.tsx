@@ -333,7 +333,8 @@ export default function AdminUsersPage() {
                 <option value="admin">Admin</option>
               </select>
               <ChevronDown
-                size={14}
+                size={15}
+                aria-hidden="true"
                 className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
               />
             </div>
@@ -371,20 +372,6 @@ export default function AdminUsersPage() {
               <tbody className="divide-y divide-gray-100">
                 {users.map((u) => {
                   const isSelf = currentUserId === u.id;
-                  const nextStatus: AdminUserStatus =
-                    u.status === "active" ? "suspended" : "active";
-                  const statusBtnLabel =
-                    u.status === "active"
-                      ? "Suspend"
-                      : u.status === "suspended"
-                        ? "Activate"
-                        : "Unban";
-                  const statusBtnClass =
-                    u.status === "active"
-                      ? "border-red-200 bg-red-50 text-red-700 hover:bg-red-100"
-                      : u.status === "suspended"
-                        ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
-                        : "border-amber-400 bg-amber-50 text-amber-800 hover:bg-amber-100";
 
                   return (
                     <tr key={u.id} className="hover:bg-slate-50/60">
@@ -439,23 +426,64 @@ export default function AdminUsersPage() {
 
                       <td className="px-5 py-3.5">
                         <div className="flex items-center justify-end gap-2">
-                          <button
-                            type="button"
-                            disabled={isSelf}
-                            title={
-                              isSelf
-                                ? "Cannot modify your own account"
-                                : u.status === "banned"
-                                  ? "Unban user (alasan wajib)"
-                                  : u.status === "active"
-                                    ? "Suspend atau ban user"
-                                    : "Aktifkan kembali atau eskalasi ke ban"
-                            }
-                            onClick={() => openStatusDialog(u, nextStatus)}
-                            className={`rounded-md border px-2.5 py-1 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-40 ${statusBtnClass}`}
-                          >
-                            {statusBtnLabel}
-                          </button>
+                          {u.status === "active" ? (
+                            <>
+                              <button
+                                type="button"
+                                disabled={isSelf}
+                                title={
+                                  isSelf
+                                    ? "Cannot modify your own account"
+                                    : "Suspend user (alasan wajib)"
+                                }
+                                onClick={() => openStatusDialog(u, "suspended")}
+                                className="rounded-md border border-orange-200 bg-orange-50 px-2.5 py-1 text-xs font-semibold text-orange-700 transition hover:bg-orange-100 disabled:cursor-not-allowed disabled:opacity-40"
+                              >
+                                Suspend
+                              </button>
+                              <button
+                                type="button"
+                                disabled={isSelf}
+                                title={
+                                  isSelf
+                                    ? "Cannot modify your own account"
+                                    : "Ban user permanen (alasan wajib)"
+                                }
+                                onClick={() => openStatusDialog(u, "banned")}
+                                className="rounded-md border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-700 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-40"
+                              >
+                                Ban
+                              </button>
+                            </>
+                          ) : u.status === "suspended" ? (
+                            <button
+                              type="button"
+                              disabled={isSelf}
+                              title={
+                                isSelf
+                                  ? "Cannot modify your own account"
+                                  : "Aktifkan kembali akun"
+                              }
+                              onClick={() => openStatusDialog(u, "active")}
+                              className="rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-40"
+                            >
+                              Activate
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              disabled={isSelf}
+                              title={
+                                isSelf
+                                  ? "Cannot modify your own account"
+                                  : "Unban user (alasan wajib)"
+                              }
+                              onClick={() => openStatusDialog(u, "active")}
+                              className="rounded-md border border-amber-400 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 transition hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-40"
+                            >
+                              Unban
+                            </button>
+                          )}
 
                           <button
                             type="button"
@@ -540,7 +568,8 @@ export default function AdminUsersPage() {
                         ))}
                       </select>
                       <ChevronDown
-                        size={16}
+                        size={15}
+                        aria-hidden="true"
                         className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
                       />
                     </div>
@@ -625,13 +654,14 @@ export default function AdminUsersPage() {
                         targetRole: e.target.value as AdminUserRole,
                       })
                     }
-                    className="h-10 w-full appearance-none rounded-lg border border-gray-200 bg-white pl-3.5 pr-9 text-sm font-medium text-navy-900 outline-none focus:border-amber-500"
+                    className="h-10 w-full cursor-pointer appearance-none rounded-lg border border-gray-200 bg-white pl-3.5 pr-9 text-sm font-medium text-navy-900 outline-none focus:border-amber-500"
                   >
                     <option value="member">Member</option>
                     <option value="admin">Admin</option>
                   </select>
                   <ChevronDown
-                    size={16}
+                    size={15}
+                    aria-hidden="true"
                     className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
                   />
                 </div>

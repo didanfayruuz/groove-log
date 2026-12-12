@@ -69,4 +69,10 @@ export const updateProfileSchema = z
     "Tidak ada data yang diubah"
   );
 
+export const searchUsersQuerySchema = z.object({
+  q: z.string().max(100).optional().default(""),
+  limit: z.coerce.number().int().min(1).max(20).default(8),
+});
+
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
+export type SearchUsersQuery = z.infer<typeof searchUsersQuerySchema>;

@@ -54,7 +54,7 @@ export function resolveProfileAccess(args: {
 
   return {
     access: "full",
-    canSeeCollection: privileged || owner.collectionVisibility === "public",
+    canSeeCollection: isOwner || owner.collectionVisibility === "public",
     // Wishlist TIDAK pernah publik. Staf pun tidak.
     canSeeWishlist: isOwner,
     canSeeVisibilityFlags: privileged,
@@ -124,12 +124,21 @@ const RESERVED_USERNAMES = new Set([
   "community",
   "library",
   "profile",
+  "search",
   "settings",
   "null",
   "undefined",
 ]);
 
 export const isReservedUsername = (name: string) => RESERVED_USERNAMES.has(name.trim().toLowerCase());
+
+// Normalisasi keyword pencarian user: buang spasi pinggir & awalan '@'. Minimal 2 karakter.
+export function normalizeUserSearchKeyword(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  const cleaned = raw.trim().replace(/^@+/, "").trim();
+  if (cleaned.length < 2) return null;
+  return cleaned;
+}
 
 export function usernameCooldown(
   changedAt: Date | null | undefined,

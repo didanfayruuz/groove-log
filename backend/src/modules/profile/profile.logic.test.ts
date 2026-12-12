@@ -6,6 +6,7 @@ import {
   etagMatches,
   isReservedUsername,
   normalizeOptionalText,
+  normalizeUserSearchKeyword,
   resolveProfileAccess,
   sniffImage,
   usernameCooldown,
@@ -60,12 +61,12 @@ test("akses: profil privat => orang lain restricted, pemilik & staf full", () =>
   assert.equal(resolveProfileAccess({ viewer: viewers.admin, owner: o }).access, "full");
 });
 
-test("akses: koleksi privat => orang lain tidak bisa, pemilik & staf bisa", () => {
+test("akses: koleksi privat => bukan pemilik (termasuk staf) tidak bisa melihat koleksi", () => {
   const o = owner("public", "private", "active");
   assert.equal(resolveProfileAccess({ viewer: undefined, owner: o }).canSeeCollection, false);
   assert.equal(resolveProfileAccess({ viewer: viewers.memberLain, owner: o }).canSeeCollection, false);
   assert.equal(resolveProfileAccess({ viewer: viewers.pemilik, owner: o }).canSeeCollection, true);
-  assert.equal(resolveProfileAccess({ viewer: viewers.admin, owner: o }).canSeeCollection, true);
+  assert.equal(resolveProfileAccess({ viewer: viewers.admin, owner: o }).canSeeCollection, false);
 });
 
 test("akses: status suspended/banned => hidden untuk non-staf, staf tetap full", () => {
@@ -100,6 +101,9 @@ test("akses: matriks lengkap 4 viewer x 2 x 2 x 3 status = 48 kombinasi memenuhi
           if (r.access !== "full") {
             assert.equal(r.canSeeCollection, false, `koleksi bocor: ${label}`);
             assert.equal(r.canSeeVisibilityFlags, false, `flag bocor: ${label}`);
+          }
+          if (r.canSeeCollection && cv === "private") {
+            assert.ok(isOwner, `koleksi privat hanya untuk pemilik: ${label}`);
           }
           if (r.canSeeVisibilityFlags) assert.ok(isOwner || isStaff, `flag untuk non-privileged: ${label}`);
           if (isOwner && st === "active") {
@@ -169,12 +173,22 @@ test("topGenres: stabil terhadap urutan input, limit kustom, nama kosong diabaik
 });
 
 test("isReservedUsername: daftar terlarang (tidak peka huruf besar)", () => {
-  for (const n of ["admin", "Admin", "  STAFF ", "api", "me", "groovelog", "null", "undefined", "profile"]) {
+  for (const n of ["admin", "Admin", "  STAFF ", "api", "me", "groovelog", "null", "undefined", "profile", "search"]) {
     assert.equal(isReservedUsername(n), true, n);
   }
   for (const n of ["rina", "budi", "admin2", "my_admin", "elenow"]) {
     assert.equal(isReservedUsername(n), false, n);
   }
+});
+
+test("normalizeUserSearchKeyword: minimal 2 karakter setelah trim dan strip '@'", () => {
+  assert.equal(normalizeUserSearchKeyword(undefined), null);
+  assert.equal(normalizeUserSearchKeyword(""), null);
+  assert.equal(normalizeUserSearchKeyword("   "), null);
+  assert.equal(normalizeUserSearchKeyword("a"), null);
+  assert.equal(normalizeUserSearchKeyword("@a"), null);
+  assert.equal(normalizeUserSearchKeyword("  @rina  "), "rina");
+  assert.equal(normalizeUserSearchKeyword("Budi"), "Budi");
 });
 
 test("usernameCooldown: pertama kali boleh, 30 hari, batas tepat", () => {

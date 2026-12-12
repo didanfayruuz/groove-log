@@ -116,6 +116,13 @@ export default function ProfilePage() {
     enabled: canViewContent && activeTab === "reviews",
   });
 
+  const collectionHiddenForViewer = Boolean(
+    profile &&
+      !profile.isOwner &&
+      (profile.collectionVisibility === "private" ||
+        (profile.access === "full" && profile.stats?.collection === null))
+  );
+
   const collectionQuery = useQuery({
     queryKey: ["profile-collection", profile?.username, collectionPage],
     queryFn: () =>
@@ -123,7 +130,10 @@ export default function ProfilePage() {
         page: collectionPage,
         limit: 12,
       }),
-    enabled: canViewContent && activeTab === "collection",
+    enabled:
+      canViewContent &&
+      activeTab === "collection" &&
+      !collectionHiddenForViewer,
     retry: false,
   });
 
@@ -199,9 +209,10 @@ export default function ProfilePage() {
         : "public";
 
   const isCollectionPrivate =
-    collectionQuery.error instanceof ApiError &&
-    (collectionQuery.error.status === 403 ||
-      collectionQuery.error.code === "COLLECTION_PRIVATE");
+    collectionHiddenForViewer ||
+    (collectionQuery.error instanceof ApiError &&
+      (collectionQuery.error.status === 403 ||
+        collectionQuery.error.code === "COLLECTION_PRIVATE"));
 
   return (
     <div className="space-y-8 pb-6">
@@ -436,7 +447,7 @@ export default function ProfilePage() {
                     <option value="lowest">Lowest Rated</option>
                   </select>
                   <ChevronDown
-                    size={14}
+                    size={15}
                     aria-hidden="true"
                     className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
                   />

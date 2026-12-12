@@ -219,7 +219,7 @@ export default function LibraryPage() {
             <option value="title">Sort: Title (A–Z)</option>
           </select>
           <ChevronDown
-            size={14}
+            size={15}
             aria-hidden="true"
             className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
           />

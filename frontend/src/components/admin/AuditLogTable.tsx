@@ -56,7 +56,8 @@ export default function AuditLogTable() {
                 <option value="comment">Comment</option>
               </select>
               <ChevronDown
-                size={14}
+                size={15}
+                aria-hidden="true"
                 className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
               />
             </div>
@@ -83,7 +84,8 @@ export default function AuditLogTable() {
                 <option value="comment.hide">comment.hide</option>
               </select>
               <ChevronDown
-                size={14}
+                size={15}
+                aria-hidden="true"
                 className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
               />
             </div>

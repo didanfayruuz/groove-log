@@ -63,7 +63,11 @@ export async function listAlbumReviews(
   viewerId?: string
 ) {
   await assertAlbumExists(albumId);
-  const where = and(eq(reviews.albumId, albumId), isPublic);
+  const conditions: SQL[] = [eq(reviews.albumId, albumId), isPublic!];
+  if (q.rating !== undefined) {
+    conditions.push(sql`ceil(${reviews.rating}::numeric)::int = ${q.rating}`);
+  }
+  const where = and(...conditions);
 
   const [rows, [{ total }]] = await Promise.all([
     db

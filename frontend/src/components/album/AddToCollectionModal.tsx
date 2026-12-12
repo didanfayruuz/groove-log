@@ -7,6 +7,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { ApiError } from "@/services/api";
 import { useSaveCollection } from "@/hooks/useAlbumDetail";
 import type { AlbumDetail, CollectionItem, CollectionStatus } from "@/types/api";
 
@@ -26,14 +27,23 @@ export default function AddToCollectionModal({
   const [status, setStatus] = useState<CollectionStatus>("owned");
   const [releaseId, setReleaseId] = useState<string>("");
   const [note, setNote] = useState<string>("");
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const saveMutation = useSaveCollection(album.id);
+  const existingCollectionId =
+    typeof existingItem?.id === "string" && existingItem.id
+      ? existingItem.id
+      : null;
+  const isEditing = Boolean(existingCollectionId);
 
   useEffect(() => {
     if (open) {
-      setStatus(existingItem?.status ?? "owned");
-      setReleaseId(existingItem?.release?.id ?? "");
+      setStatus(
+        existingItem?.status === "listened" ? "listened" : "owned"
+      );
+      setReleaseId(existingItem?.release?.id ?? existingItem?.releaseId ?? "");
       setNote(existingItem?.note ?? "");
+      setErrorMessage(null);
     }
   }, [open, existingItem]);
 
@@ -42,28 +52,48 @@ export default function AddToCollectionModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const trimmedNote = note.trim();
+    if (saveMutation.isPending) return;
+    setErrorMessage(null);
 
-    if (existingItem) {
-      await saveMutation.mutateAsync({
-        collectionId: existingItem.id,
-        updatePayload: {
-          status,
-          releaseId: releaseId || null,
-          note: trimmedNote || null,
-        },
-      });
-    } else {
-      await saveMutation.mutateAsync({
-        addPayload: {
-          albumId: album.id,
-          status,
-          releaseId: releaseId || null,
-          note: trimmedNote || null,
-        },
-      });
+    const trimmedNote = note.trim();
+    if (trimmedNote.length > 500) {
+      setErrorMessage("Note must be 500 characters or fewer.");
+      return;
     }
-    onOpenChange(false);
+
+    const normalizedReleaseId = releaseId.trim() ? releaseId.trim() : null;
+    const normalizedNote = trimmedNote ? trimmedNote : null;
+
+    try {
+      if (existingCollectionId) {
+        await saveMutation.mutateAsync({
+          collectionId: existingCollectionId,
+          updatePayload: {
+            status,
+            releaseId: normalizedReleaseId,
+            note: normalizedNote,
+          },
+        });
+      } else {
+        await saveMutation.mutateAsync({
+          addPayload: {
+            albumId: album.id,
+            status,
+            releaseId: normalizedReleaseId,
+            note: normalizedNote,
+          },
+        });
+      }
+      onOpenChange(false);
+    } catch (err) {
+      setErrorMessage(
+        err instanceof ApiError
+          ? err.message
+          : err instanceof Error
+            ? err.message
+            : "Failed to save collection entry."
+      );
+    }
   };
 
   return (
@@ -71,7 +101,7 @@ export default function AddToCollectionModal({
       <DialogContent className="sm:max-w-lg rounded-xl border border-gray-300 bg-white p-6 shadow-sm">
         <DialogHeader className="space-y-1 text-left">
           <DialogTitle className="text-xl font-bold text-navy-900">
-            {existingItem ? "Edit Collection Entry" : "Add to My Collection"}
+            {isEditing ? "Edit Collection Entry" : "Add to My Collection"}
           </DialogTitle>
           <DialogDescription className="text-sm text-slate-600">
             {album.title} — {artistNames}
@@ -79,6 +109,14 @@ export default function AddToCollectionModal({
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+          {errorMessage && (
+            <div
+              role="alert"
+              className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700"
+            >
+              {errorMessage}
+            </div>
+          )}
           {/* Status toggle */}
           <div className="space-y-1.5">
             <label className="block text-sm font-semibold text-navy-900">
@@ -143,25 +181,6 @@ export default function AddToCollectionModal({
             </p>
           </div>
 
-          {/* Acquired on (nonaktif karena belum ada field di API) */}
-          <div className="space-y-1.5">
-            <label
-              htmlFor="collection-acquired"
-              className="block text-sm font-semibold text-navy-900"
-            >
-              Acquired on (optional)
-            </label>
-            <input
-              id="collection-acquired"
-              type="date"
-              disabled
-              className="h-10 w-full cursor-not-allowed rounded-lg border border-gray-300 bg-page px-3 text-sm text-slate-600"
-            />
-            <p className="text-xs text-slate-600">
-              Not supported by API yet.
-            </p>
-          </div>
-
           {/* Note */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
@@ -201,7 +220,7 @@ export default function AddToCollectionModal({
               {saveMutation.isPending && (
                 <Loader2 size={15} className="animate-spin" />
               )}
-              {existingItem ? "Save Changes" : "Add to Collection"}
+              {isEditing ? "Save Changes" : "Add to Collection"}
             </button>
           </div>
         </form>

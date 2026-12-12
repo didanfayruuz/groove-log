@@ -11,6 +11,7 @@ import AlbumHeaderCard from "@/components/album/AlbumHeaderCard";
 import TracklistCard from "@/components/album/TracklistCard";
 import ReleasesEditionsCard from "@/components/album/ReleasesEditionsCard";
 import AddToCollectionModal from "@/components/album/AddToCollectionModal";
+import RatingSummaryCard from "@/components/reviews/RatingSummaryCard";
 import ReviewCard from "@/components/reviews/ReviewCard";
 import ReviewCommentsModal from "@/components/reviews/ReviewCommentsModal";
 import ReportReviewModal from "@/components/reviews/ReportReviewModal";
@@ -194,30 +195,45 @@ export default function AlbumDetailPage({
         </div>
 
         <section className="space-y-4 lg:col-span-7">
-          <div className="flex items-center justify-between gap-3">
+          <RatingSummaryCard
+            averageRating={album.averageRating}
+            reviewCount={album.reviewCount}
+            ratingBreakdown={album.ratingBreakdown}
+          />
+
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
             <h2 className="text-lg font-bold text-navy-900">Reviews</h2>
 
-            <div className="relative">
-              <select
-                value={reviewSort}
-                onChange={(e) => {
-                  setReviewSort(
-                    e.target.value as NonNullable<ReviewListParams["sort"]>
-                  );
-                  setReviewPage(1);
-                }}
-                aria-label="Sort reviews"
-                className="h-9 cursor-pointer appearance-none rounded-lg border border-slate-200 bg-white pl-3.5 pr-9 text-sm font-medium text-navy-900 shadow-xs outline-none transition hover:border-slate-300 focus:border-brand focus:ring-2 focus:ring-brand/20"
+            <div className="flex flex-wrap items-center gap-3">
+              <Link
+                to={`/albums/${album.id}/reviews`}
+                className="text-sm font-semibold text-brand transition hover:text-brand-dark hover:underline"
               >
-                <option value="newest">Sort: Newest</option>
-                <option value="highest">Sort: Highest</option>
-                <option value="lowest">Sort: Lowest</option>
-              </select>
-              <ChevronDown
-                size={15}
-                aria-hidden="true"
-                className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
-              />
+                See all reviews →
+              </Link>
+
+              <div className="relative">
+                <select
+                  value={reviewSort}
+                  onChange={(e) => {
+                    setReviewSort(
+                      e.target.value as NonNullable<ReviewListParams["sort"]>
+                    );
+                    setReviewPage(1);
+                  }}
+                  aria-label="Sort reviews"
+                  className="h-9 cursor-pointer appearance-none rounded-lg border border-slate-200 bg-white pl-3.5 pr-9 text-sm font-medium text-navy-900 shadow-xs outline-none transition hover:border-slate-300 focus:border-brand focus:ring-2 focus:ring-brand/20"
+                >
+                  <option value="newest">Sort: Newest</option>
+                  <option value="highest">Sort: Highest</option>
+                  <option value="lowest">Sort: Lowest</option>
+                </select>
+                <ChevronDown
+                  size={15}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
+                />
+              </div>
             </div>
           </div>
 
@@ -252,19 +268,27 @@ export default function AlbumDetailPage({
                 />
               ))}
 
-              {!showAllReviews &&
-                reviewMeta &&
-                reviewMeta.total > reviews.length && (
-                  <div className="pt-1 text-right">
+              {!showAllReviews && reviewMeta && reviewMeta.total > 0 && (
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                  {reviewMeta.total > reviews.length ? (
                     <button
                       type="button"
                       onClick={() => setShowAllReviews(true)}
-                      className="text-sm font-semibold text-brand hover:text-brand-dark"
+                      className="text-sm font-medium text-slate-600 hover:text-navy-900"
                     >
-                      View all reviews →
+                      Expand preview ({reviewMeta.total})
                     </button>
-                  </div>
-                )}
+                  ) : (
+                    <span />
+                  )}
+                  <Link
+                    to={`/albums/${album.id}/reviews`}
+                    className="text-sm font-semibold text-brand hover:text-brand-dark hover:underline"
+                  >
+                    See all reviews →
+                  </Link>
+                </div>
+              )}
 
               {showAllReviews && reviewMeta && (
                 <Pagination
