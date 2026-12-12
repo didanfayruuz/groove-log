@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { Check, Heart, Loader2, PenLine, Plus, Star } from "lucide-react";
 import AlbumCover from "@/components/shared/AlbumCover";
 import AlbumTypeBadge from "@/components/shared/AlbumTypeBadge";
@@ -125,24 +126,30 @@ export default function AlbumHeaderCard({
           </div>
 
           <div className="space-y-4">
-            {/* Average Rating */}
-            <div className="flex items-center gap-2">
-              <Star size={20} className="fill-gold text-gold" />
-              {album.reviewCount > 0 && album.averageRating != null ? (
-                <>
-                  <span className="text-xl font-bold text-gold">
-                    {album.averageRating.toFixed(1)}
+            {/* Average Rating (clickable to All Reviews page) */}
+            <div>
+              <Link
+                to={`/albums/${album.id}/reviews`}
+                className="group inline-flex items-center gap-2 rounded-md transition hover:opacity-90"
+                title="See all reviews and rating breakdown"
+              >
+                <Star size={20} className="fill-gold text-gold" />
+                {album.reviewCount > 0 && album.averageRating != null ? (
+                  <>
+                    <span className="text-xl font-bold text-gold">
+                      {album.averageRating.toFixed(1)}
+                    </span>
+                    <span className="text-sm text-slate-500 underline-offset-4 group-hover:text-brand group-hover:underline">
+                      Average of {album.reviewCount} published{" "}
+                      {album.reviewCount === 1 ? "review" : "reviews"}
+                    </span>
+                  </>
+                ) : (
+                  <span className="text-sm font-medium text-slate-500 underline-offset-4 group-hover:text-brand group-hover:underline">
+                    No ratings yet · See reviews
                   </span>
-                  <span className="text-sm text-slate-500">
-                    Average of {album.reviewCount} published{" "}
-                    {album.reviewCount === 1 ? "review" : "reviews"}
-                  </span>
-                </>
-              ) : (
-                <span className="text-sm font-medium text-slate-500">
-                  No ratings yet
-                </span>
-              )}
+                )}
+              </Link>
             </div>
 
             {/* Action Buttons */}
