@@ -24,6 +24,8 @@ const rawAvatarParser = express.raw({
   limit: "2mb",
 });
 
+// WAJIB sebelum /users/:username agar "search" tidak tertangkap sebagai parameter :username
+profileRouter.get("/users/search", catalogLimiter, optionalAuth, controller.searchUsers);
 profileRouter.get("/users/:username", optionalAuth, controller.getProfile);
 profileRouter.get("/users/:username/collection", optionalAuth, controller.getCollection);
 

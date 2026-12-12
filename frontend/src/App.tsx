@@ -9,6 +9,7 @@ import Layout from "@/components/layout/Layout";
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
 import CatalogPage from "@/pages/CatalogPage";
 import AlbumDetailPage from "@/pages/AlbumDetailPage";
+import AlbumReviewsPage from "@/pages/AlbumReviewsPage";
 import ReviewFormPage from "@/pages/ReviewFormPage";
 import LoginPage from "@/pages/LoginPage";
 import RegisterPage from "@/pages/RegisterPage";
@@ -43,6 +44,7 @@ export default function App() {
           <Route path="/" element={<ExplorePage />} />
           <Route path="/catalog" element={<CatalogPage />} />
           <Route path="/albums/:id" element={<AlbumDetailPage />} />
+          <Route path="/albums/:id/reviews" element={<AlbumReviewsPage />} />
           <Route
             path="/community"
             element={

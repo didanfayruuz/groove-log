@@ -12,6 +12,8 @@ export function useSaveReview(albumId: string) {
     void queryClient.invalidateQueries({ queryKey: ["home"] });
     void queryClient.invalidateQueries({ queryKey: ["community-feed"] });
     void queryClient.invalidateQueries({ queryKey: ["my-reviews"] });
+    void queryClient.invalidateQueries({ queryKey: ["profile"] });
+    void queryClient.invalidateQueries({ queryKey: ["profile-reviews"] });
   };
 
   return useMutation({
@@ -61,6 +63,8 @@ export function useDeleteReview(albumId: string) {
       void queryClient.invalidateQueries({ queryKey: ["home"] });
       void queryClient.invalidateQueries({ queryKey: ["community-feed"] });
       void queryClient.invalidateQueries({ queryKey: ["my-reviews"] });
+      void queryClient.invalidateQueries({ queryKey: ["profile"] });
+      void queryClient.invalidateQueries({ queryKey: ["profile-reviews"] });
     },
   });
 }

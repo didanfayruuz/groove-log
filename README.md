@@ -88,7 +88,7 @@ npm run dev
 | `npm run db:generate` | Menghasilkan file migrasi SQL Drizzle baru di `backend/drizzle/` |
 | `npm run db:migrate` | Menerapkan migrasi SQL ke database (`DATABASE_URL_DIRECT` / `DATABASE_URL`) |
 | `npm run db:studio` | Membuka antarmuka visual Drizzle Studio |
-| `npm run seed` | Mengisi akun demo lokal (`admin`, `moderator`, `rina`, `budi`) — **otomatis ditolak di production** |
+| `npm run seed` | Mengisi akun demo lokal (`admin`, `rina`, `budi`) — **otomatis ditolak di production** |
 | `npm run bootstrap:admin` | Membuat/memperbarui 1 akun admin awal secara aman & idempoten di database produksi Neon |
 
 ---
@@ -101,7 +101,7 @@ npm run dev
 - **Catalog & Releases:** `GET /api/albums`, `GET /api/albums/:id` (termasuk `tracklist`, `releases`, `formats`, & `ratingBreakdown`), `GET /api/genres`
 - **Reviews:** `GET /api/albums/:albumId/reviews`, `GET /api/albums/:albumId/reviews/mine`, `POST /api/albums/:albumId/reviews`, `PATCH /api/reviews/:id`, `DELETE /api/reviews/:id`, `GET /api/me/reviews`, `GET /api/users/:username/reviews`
 - **My Library:** `GET/POST/PATCH/DELETE /api/me/collection`, `GET/POST/DELETE /api/me/wishlist`, `GET /api/albums/:albumId/my-library`
-- **Profile:** `GET /api/users/:username`, `GET /api/users/:username/collection`, `PATCH /api/me/profile` (termasuk pengelolaan `avatarUrl` teks tervalidasi)
+- **Profile:** `GET /api/users/search`, `GET /api/users/:username`, `GET /api/users/:username/collection`, `PATCH /api/me/profile` (termasuk pengelolaan `avatarUrl` teks tervalidasi)
 - **Community (P1):** `POST/DELETE /api/users/:username/follow`, `GET /api/users/:username/followers`, `GET /api/users/:username/following`, `POST/DELETE /api/reviews/:id/like`, `GET/POST /api/reviews/:id/comments`, `DELETE /api/comments/:id`, `POST /api/reviews/:id/report`, `GET /api/community/feed` (cursor pagination), `GET /api/community/top-curators`
 - **Admin & Moderation:** `GET /api/admin/me`, `GET /api/admin/stats`, `/api/admin/users/*`, `/api/admin/reviews/*`, `/api/admin/reports/*`, `/api/admin/albums/*`, `/api/admin/artists`, `/api/admin/genres`, `GET /api/admin/logs`
 

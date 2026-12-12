@@ -5,6 +5,12 @@ import { usernameSchema, uuidSchema } from "../reviews/reviews.validators";
 import * as avatarService from "./avatar.service";
 import { etagMatches } from "./profile.logic";
 import * as service from "./profile.service";
+import { searchUsersQuerySchema } from "./profile.validators";
+
+export const searchUsers = asyncHandler(async (req, res) => {
+  const q = searchUsersQuerySchema.parse(cleanQuery(req.query));
+  res.json({ data: await service.searchPublicUsers(q) });
+});
 
 // Username tidak valid (mis. "AB") => 422 VALIDATION_ERROR. Huruf besar otomatis dijadikan kecil.
 export const getProfile = asyncHandler(async (req, res) => {

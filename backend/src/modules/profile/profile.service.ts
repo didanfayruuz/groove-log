@@ -1,8 +1,9 @@
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "../../db";
 import {
   albumGenres,
   collections,
+  follows,
   genres,
   reviews,
   userAvatars,
@@ -18,10 +19,13 @@ import type { CollectionQuery } from "../library/library.validators";
 import {
   buildTopGenres,
   isReservedUsername,
+  normalizeUserSearchKeyword,
   resolveProfileAccess,
   usernameCooldown,
 } from "./profile.logic";
-import type { UpdateProfileInput } from "./profile.validators";
+import type { SearchUsersQuery, UpdateProfileInput } from "./profile.validators";
+
+const escapeLike = (s: string) => s.replace(/[\\%_]/g, "\\$&");
 
 // Hanya kolom yang aman. TIDAK ada email maupun passwordHash.
 const ownerColumns = {
@@ -164,6 +168,87 @@ async function findOwnerByUsername(username: string): Promise<OwnerRow> {
   return owner;
 }
 
+// ======================= GET /users/search =======================
+export async function searchPublicUsers(query: SearchUsersQuery) {
+  const keyword = normalizeUserSearchKeyword(query.q);
+  if (!keyword) return [];
+
+  const escaped = escapeLike(keyword);
+  const containsPattern = `%${escaped}%`;
+  const prefixPattern = `${escaped}%`;
+  const exactLower = keyword.toLowerCase();
+
+  // Hanya akun active dan hanya field publik yang aman (tanpa email/passwordHash/koleksi).
+  const matchedUsers = await db
+    .select({
+      id: users.id,
+      username: users.username,
+      displayName: users.displayName,
+      avatarUrl: users.avatarUrl,
+      bio: users.bio,
+      profileVisibility: users.profileVisibility,
+    })
+    .from(users)
+    .where(
+      and(
+        eq(users.status, "active"),
+        sql`(${users.username} ilike ${containsPattern} or coalesce(${users.displayName}, '') ilike ${containsPattern})`
+      )
+    )
+    .orderBy(
+      sql`case
+        when lower(${users.username}) = ${exactLower} then 0
+        when ${users.username} ilike ${prefixPattern} then 1
+        when coalesce(${users.displayName}, '') ilike ${prefixPattern} then 2
+        else 3
+      end`,
+      asc(users.username)
+    )
+    .limit(query.limit);
+
+  if (matchedUsers.length === 0) return [];
+
+  const userIds = matchedUsers.map((u) => u.id);
+
+  const [reviewCounts, followerCounts] = await Promise.all([
+    db
+      .select({
+        userId: reviews.userId,
+        count: sql<number>`count(*)::int`,
+      })
+      .from(reviews)
+      .where(
+        and(
+          inArray(reviews.userId, userIds),
+          eq(reviews.moderationStatus, "published"),
+          eq(reviews.visibility, "public")
+        )
+      )
+      .groupBy(reviews.userId),
+    db
+      .select({
+        userId: follows.followingId,
+        count: sql<number>`count(*)::int`,
+      })
+      .from(follows)
+      .where(inArray(follows.followingId, userIds))
+      .groupBy(follows.followingId),
+  ]);
+
+  const reviewCountMap = new Map(reviewCounts.map((r) => [r.userId, r.count]));
+  const followerCountMap = new Map(followerCounts.map((f) => [f.userId, f.count]));
+
+  return matchedUsers.map((u) => ({
+    id: u.id,
+    username: u.username,
+    displayName: u.displayName,
+    avatarUrl: u.avatarUrl,
+    bio: u.profileVisibility === "public" ? u.bio : null,
+    reviewCount: reviewCountMap.get(u.id) ?? 0,
+    followerCount: followerCountMap.get(u.id) ?? 0,
+  }));
+}
+
 // ======================= GET /users/:username =======================
 export async function getProfile(username: string, viewer: AuthUser | undefined) {
   const owner = await findOwnerByUsername(username);
@@ -189,7 +274,7 @@ export async function getUserCollection(
 
   // Memakai ulang listCollection milik modul library (wishlist tidak ikut sama sekali).
   const { items, meta } = await listCollection(owner.id, q);
-  if (acc.isOwner || acc.isStaff) return { items, meta };
+  if (acc.isOwner) return { items, meta };
 
   // Untuk orang lain: catatan pribadi disembunyikan, dan rating hanya dari review yang
   // published + public. (listCollection mengambil rating dari SEMUA review milik pemilik.)

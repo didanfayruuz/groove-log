@@ -26,6 +26,7 @@ import type {
   UpdateProfilePayload,
   User,
   UserProfile,
+  UserSearchItem,
   UserCollectionItem,
   AddCollectionPayload, 
   AlbumLibraryStatus, 
@@ -180,6 +181,12 @@ export const communityApi = {
 };
 
 export const profileApi = {
+  searchUsers: async (q: string, limit = 8) =>
+    (
+      await get<{ data: UserSearchItem[] }>(
+        `/users/search${buildQuery({ q, limit })}`
+      )
+    ).data,
   getByUsername: async (username: string) =>
     (await get<{ data: UserProfile }>(`/users/${encodeURIComponent(username)}`)).data,
   updateMe: async (payload: UpdateProfilePayload) =>

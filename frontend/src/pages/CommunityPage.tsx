@@ -15,6 +15,7 @@ import {
   FeedItemSkeleton,
 } from "@/components/community/FeedItemSkeleton";
 import TopCuratorsCard from "@/components/community/TopCuratorsCard";
+import MemberSearchCard from "@/components/community/MemberSearchCard";
 import FollowingLoginPrompt from "@/components/community/FollowingLoginPrompt";
 import {
   useCommunityFeed,
@@ -243,6 +244,8 @@ export default function CommunityPage() {
 
         {/* Sidebar Kanan */}
         <aside className="space-y-4 lg:col-span-4">
+          <MemberSearchCard />
+
           {authLoading ? (
             <CuratorsSidebarSkeleton />
           ) : (
