@@ -18,12 +18,49 @@ import type {
   UpdateCollectionPayload,
 } from "@/types/api";
 
+function toCollectionItem(entry: unknown): CollectionItem | null {
+  if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+    return null;
+  }
+  const raw = entry as Record<string, unknown>;
+  if (typeof raw.id !== "string" || !raw.id) {
+    return null;
+  }
+
+  const releaseObj =
+    raw.release && typeof raw.release === "object"
+      ? (raw.release as CollectionItem["release"])
+      : null;
+  const releaseId =
+    typeof raw.releaseId === "string" && raw.releaseId
+      ? raw.releaseId
+      : releaseObj?.id ?? null;
+
+  return {
+    ...(raw as unknown as CollectionItem),
+    id: raw.id,
+    status: raw.status === "listened" ? "listened" : "owned",
+    note: typeof raw.note === "string" ? raw.note : null,
+    releaseId,
+    release:
+      releaseObj ??
+      (releaseId
+        ? { id: releaseId, title: "", format: null, country: null }
+        : null),
+  };
+}
+
 function normalizeLibraryStatus(raw: unknown): AlbumLibraryStatus {
   const obj = (raw ?? {}) as Record<string, unknown>;
-  const collectionItem =
-    (obj.collectionItem as CollectionItem | null | undefined) ??
-    (obj.collection as CollectionItem | null | undefined) ??
-    null;
+
+  let collectionItem: CollectionItem | null = null;
+  if (Array.isArray(obj.collection)) {
+    collectionItem =
+      obj.collection.length > 0 ? toCollectionItem(obj.collection[0]) : null;
+  } else {
+    collectionItem =
+      toCollectionItem(obj.collectionItem) ?? toCollectionItem(obj.collection);
+  }
 
   const wishlistObj =
     (obj.wishlistItem as { id?: string } | null | undefined) ??
@@ -37,7 +74,7 @@ function normalizeLibraryStatus(raw: unknown): AlbumLibraryStatus {
 
   const inCollection =
     typeof obj.inCollection === "boolean"
-      ? obj.inCollection
+      ? obj.inCollection && Boolean(collectionItem)
       : Boolean(collectionItem);
 
   const inWishlist =
@@ -63,7 +100,14 @@ export function useAlbumDetail(albumId: string) {
 
 export function useAlbumReviews(albumId: string, params: ReviewListParams) {
   return useQuery({
-    queryKey: ["album-reviews", albumId, params.sort, params.page, params.limit],
+    queryKey: [
+      "album-reviews",
+      albumId,
+      params.sort,
+      params.rating ?? "all",
+      params.page,
+      params.limit,
+    ],
     queryFn: () => reviewsApi.listByAlbum(albumId, params),
     enabled: Boolean(albumId),
   });
@@ -215,6 +259,7 @@ export function useSaveCollection(albumId: string) {
       void queryClient.invalidateQueries({ queryKey: ["my-library", albumId] });
       void queryClient.invalidateQueries({ queryKey: ["my-collection"] });
       void queryClient.invalidateQueries({ queryKey: ["album", albumId] });
+      void queryClient.invalidateQueries({ queryKey: ["profile"] });
       void queryClient.invalidateQueries({ queryKey: ["home"] });
       void queryClient.invalidateQueries({ queryKey: ["community-feed"] });
     },

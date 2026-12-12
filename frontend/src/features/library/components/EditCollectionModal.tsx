@@ -48,6 +48,7 @@ export default function EditCollectionModal({ item, onClose }: EditCollectionMod
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["my-collection"] });
       queryClient.invalidateQueries({ queryKey: ["profile"] });
+      queryClient.invalidateQueries({ queryKey: ["my-library", item?.album.id] });
       queryClient.invalidateQueries({ queryKey: ["album-library", item?.album.id] });
       queryClient.invalidateQueries({ queryKey: ["community-feed"] });
       toast.success("Koleksi berhasil diperbarui!");
