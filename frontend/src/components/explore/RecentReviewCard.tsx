@@ -1,8 +1,9 @@
+
 import { Link } from "react-router-dom";
-import { MessageSquare, ThumbsUp } from "lucide-react";
 import AlbumCover from "@/components/shared/AlbumCover";
 import StarRating from "@/components/shared/StarRating";
 import UserAvatar from "@/components/shared/UserAvatar";
+import FeedActionsBar from "@/components/community/FeedActionsBar";
 import type { HomeReviewItem } from "@/types/api";
 
 function formatRelativeTime(isoDate: string): string {
@@ -21,26 +22,40 @@ function formatRelativeTime(isoDate: string): string {
   });
 }
 
-// Opsional jika backend menyertakan likeCount, commentCount, atau author.location
 type ReviewWithExtras = HomeReviewItem & {
   likeCount?: number;
   commentCount?: number;
+  likedByMe?: boolean;
   author: HomeReviewItem["author"] & {
+    id?: string;
     location?: string | null;
   };
 };
 
+interface RecentReviewCardProps {
+  review: ReviewWithExtras;
+  currentUserId?: string;
+  likePending?: boolean;
+  onLike: (review: ReviewWithExtras) => void;
+  onComment: (review: ReviewWithExtras) => void;
+  onReport: (review: ReviewWithExtras) => void;
+}
+
 export default function RecentReviewCard({
   review,
-}: {
-  review: ReviewWithExtras;
-}) {
+  currentUserId,
+  likePending = false,
+  onLike,
+  onComment,
+  onReport,
+}: RecentReviewCardProps) {
   const authorLabel = review.author.displayName || review.author.username;
   const albumArtists =
     review.album?.artists.map((a) => a.name).join(", ") || "Unknown Artist";
-  const hasCounts =
-    typeof review.likeCount === "number" ||
-    typeof review.commentCount === "number";
+
+  const isOwn = Boolean(
+    currentUserId && review.author.id === currentUserId
+  );
 
   return (
     <article className="flex h-full flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-xs transition hover:border-slate-300">
@@ -110,24 +125,19 @@ export default function RecentReviewCard({
         </p>
       )}
 
-      {/* Footer Likes & Comments (tampil otomatis jika field tersedia di response) */}
-      {hasCounts && (
-        <div className="mt-auto flex items-center gap-5 pt-1 text-xs text-slate-500">
-          {typeof review.likeCount === "number" && (
-            <span className="inline-flex items-center gap-1.5">
-              <ThumbsUp size={14} />
-              {review.likeCount} {review.likeCount === 1 ? "Like" : "Likes"}
-            </span>
-          )}
-          {typeof review.commentCount === "number" && (
-            <span className="inline-flex items-center gap-1.5">
-              <MessageSquare size={14} />
-              {review.commentCount}{" "}
-              {review.commentCount === 1 ? "Comment" : "Comments"}
-            </span>
-          )}
-        </div>
-      )}
+      {/* Footer Likes, Comments & Report */}
+      <div className="mt-auto">
+        <FeedActionsBar
+          likeCount={review.likeCount ?? 0}
+          commentCount={review.commentCount ?? 0}
+          likedByMe={review.likedByMe ?? false}
+          likePending={likePending}
+          showReport={!isOwn}
+          onLike={() => onLike(review)}
+          onComment={() => onComment(review)}
+          onReport={() => onReport(review)}
+        />
+      </div>
     </article>
   );
 }

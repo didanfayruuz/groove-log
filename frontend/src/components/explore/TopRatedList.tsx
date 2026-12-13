@@ -27,7 +27,7 @@ export default function TopRatedList({ albums }: { albums: Album[] }) {
             <Link
               key={album.id}
               to={`/albums/${album.id}`}
-              className="group flex items-center gap-3 rounded-lg p-2 transition hover:bg-page"
+              className="group flex items-center gap-3 rounded-lg border-b border-gray-300 bg-white p-2 transition hover:bg-page"
             >
               <div className="h-12 w-12 shrink-0 overflow-hidden rounded-md bg-gray-100">
                 <AlbumCover
