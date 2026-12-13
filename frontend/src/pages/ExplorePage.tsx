@@ -1,10 +1,11 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { homeApi } from "@/services/api";
 import { useAuth } from "@/context/AuthContext";
-import type { Album } from "@/types/api";
+import { useToggleFeedReviewLike } from "@/hooks/useCommunity";
+import type { Album, HomeReviewItem, Review } from "@/types/api";
 import AlbumCard from "@/components/shared/AlbumCard";
 import {
   AlbumGridSkeleton,
@@ -17,11 +18,37 @@ import SectionHeader from "@/components/explore/SectionHeader";
 import TodaysHits from "@/components/explore/TodaysHits";
 import TopRatedList from "@/components/explore/TopRatedList";
 import RecentReviewCard from "@/components/explore/RecentReviewCard";
+import LoginPromptDialog from "@/components/shared/LoginPromptDialog";
+import ReviewCommentsModal from "@/components/reviews/ReviewCommentsModal";
+import ReportReviewModal from "@/components/reviews/ReportReviewModal";
+
+type ReviewWithExtras = HomeReviewItem & {
+  likeCount?: number;
+  commentCount?: number;
+  likedByMe?: boolean;
+};
+
+function toModalReview(review: ReviewWithExtras): Review {
+  return {
+    ...review,
+    albumId: review.album?.id,
+    likeCount: review.likeCount ?? 0,
+    commentCount: review.commentCount ?? 0,
+    likedByMe: review.likedByMe ?? false,
+  };
+}
 
 export default function ExplorePage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const queryClient = useQueryClient();
+
+  const [loginPromptTitle, setLoginPromptTitle] = useState<string | null>(null);
+  const [commentReview, setCommentReview] = useState<ReviewWithExtras | null>(null);
+  const [reportReview, setReportReview] = useState<ReviewWithExtras | null>(null);
+
+  const likeMutation = useToggleFeedReviewLike();
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["home"],
@@ -37,6 +64,47 @@ export default function ExplorePage() {
     toast.info(
       "Open an album detail page to add it to your collection or wishlist."
     );
+  };
+
+  // Menangani Like pada Recent Reviews
+  const handleLike = (review: ReviewWithExtras) => {
+    if (!user) {
+      setLoginPromptTitle("Log in to like reviews");
+      return;
+    }
+
+    likeMutation.mutate(
+      {
+        reviewId: review.id,
+        likedByMe: review.likedByMe ?? false,
+        albumId: review.album?.id,
+      },
+      {
+        onSuccess: () => {
+          void queryClient.invalidateQueries({ queryKey: ["home"] });
+        },
+      }
+    );
+  };
+
+  // Menangani Comment pada Recent Reviews
+  const handleComment = (review: ReviewWithExtras) => {
+    if (!user) {
+      setLoginPromptTitle("Log in to comment on reviews");
+      return;
+    }
+
+    setCommentReview(review);
+  };
+
+  // Menangani Report pada Recent Reviews
+  const handleReport = (review: ReviewWithExtras) => {
+    if (!user) {
+      setLoginPromptTitle("Log in to report reviews");
+      return;
+    }
+
+    setReportReview(review);
   };
 
   const home = data?.data;
@@ -161,7 +229,15 @@ export default function ExplorePage() {
               ) : (
                 <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
                   {home.recentReviews.slice(0, 4).map((review) => (
-                    <RecentReviewCard key={review.id} review={review} />
+                    <RecentReviewCard
+                      key={review.id}
+                      review={review}
+                      currentUserId={user?.id}
+                      likePending={likeMutation.isPending}
+                      onLike={handleLike}
+                      onComment={handleComment}
+                      onReport={handleReport}
+                    />
                   ))}
                 </div>
               )}
@@ -169,6 +245,34 @@ export default function ExplorePage() {
           </>
         )}
       </div>
+
+      {/* Login Prompt */}
+      <LoginPromptDialog
+        open={Boolean(loginPromptTitle)}
+        onOpenChange={(open) => !open && setLoginPromptTitle(null)}
+        title={loginPromptTitle ?? "Log in to continue"}
+      />
+
+      {/* Review Comments Modal */}
+      <ReviewCommentsModal
+        albumId={commentReview?.album?.id ?? ""}
+        review={commentReview ? toModalReview(commentReview) : null}
+        onClose={() => {
+          setCommentReview(null);
+          void queryClient.invalidateQueries({ queryKey: ["home"] });
+          void queryClient.invalidateQueries({ queryKey: ["community-feed"] });
+        }}
+        onRequireLogin={() => {
+          setCommentReview(null);
+          setLoginPromptTitle("Log in to comment on reviews");
+        }}
+      />
+
+      {/* Report Review Modal */}
+      <ReportReviewModal
+        review={reportReview ? toModalReview(reportReview) : null}
+        onClose={() => setReportReview(null)}
+      />
     </div>
   );
 }
