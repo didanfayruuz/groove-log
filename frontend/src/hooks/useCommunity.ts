@@ -11,6 +11,7 @@ import type {
   CommunityFeedResponse,
   CommunityFeedTab,
   CommunityFeedTypeFilter,
+  HomeResponse,
   TopCuratorItem,
 } from "@/types/api";
 
@@ -126,47 +127,75 @@ export function useToggleFeedReviewLike() {
     },
     onMutate: async ({ reviewId, likedByMe }) => {
       await queryClient.cancelQueries({ queryKey: ["community-feed"] });
-      const snapshots = queryClient.getQueriesData<
+      await queryClient.cancelQueries({ queryKey: ["home"] });
+
+      const feedSnapshots = queryClient.getQueriesData<
         InfiniteData<CommunityFeedResponse>
       >({ queryKey: ["community-feed"] });
+      const homeSnapshot = queryClient.getQueryData<HomeResponse>(["home"]);
 
-      snapshots.forEach(([key, old]) => {
-        if (!old) return;
-        queryClient.setQueryData<InfiniteData<CommunityFeedResponse>>(key, {
+      const delta = likedByMe ? -1 : 1;
+      const nextLiked = !likedByMe;
+
+      // Optimistic update untuk semua halaman community-feed
+      queryClient.setQueriesData<InfiniteData<CommunityFeedResponse>>(
+        { queryKey: ["community-feed"] },
+        (old) =>
+          old && {
+            ...old,
+            pages: old.pages.map((page) => ({
+              ...page,
+              data: page.data.map((item) =>
+                item.type === "review" && item.review.id === reviewId
+                  ? {
+                      ...item,
+                      review: {
+                        ...item.review,
+                        likedByMe: nextLiked,
+                        likeCount: Math.max(0, item.review.likeCount + delta),
+                      },
+                    }
+                  : item
+              ),
+            })),
+          }
+      );
+
+      // Optimistic update untuk recentReviews di halaman Explore
+      queryClient.setQueryData<HomeResponse>(["home"], (old) =>
+        old && {
           ...old,
-          pages: old.pages.map((page) => ({
-            ...page,
-            data: page.data.map((item) =>
-              item.type === "review" && item.review.id === reviewId
+          data: {
+            ...old.data,
+            recentReviews: old.data.recentReviews.map((review) =>
+              review.id === reviewId
                 ? {
-                    ...item,
-                    review: {
-                      ...item.review,
-                      likedByMe: !likedByMe,
-                      likeCount: Math.max(
-                        0,
-                        item.review.likeCount + (likedByMe ? -1 : 1)
-                      ),
-                    },
+                    ...review,
+                    likedByMe: nextLiked,
+                    likeCount: Math.max(0, (review.likeCount ?? 0) + delta),
                   }
-                : item
+                : review
             ),
-          })),
-        });
-      });
+          },
+        }
+      );
 
-      return { snapshots };
+      return { feedSnapshots, homeSnapshot };
     },
     onError: (err, _vars, ctx) => {
-      ctx?.snapshots.forEach(([key, old]) => {
+      ctx?.feedSnapshots.forEach(([key, old]) => {
         queryClient.setQueryData(key, old);
       });
+      if (ctx?.homeSnapshot !== undefined) {
+        queryClient.setQueryData(["home"], ctx.homeSnapshot);
+      }
       toast.error(
         err instanceof ApiError ? err.message : "Failed to update like."
       );
     },
     onSettled: (_data, _err, vars) => {
       void queryClient.invalidateQueries({ queryKey: ["community-feed"] });
+      void queryClient.invalidateQueries({ queryKey: ["home"] });
       if (vars.albumId) {
         void queryClient.invalidateQueries({
           queryKey: ["album-reviews", vars.albumId],

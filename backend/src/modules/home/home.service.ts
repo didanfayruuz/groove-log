@@ -2,6 +2,7 @@ import { and, desc, eq, gte, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { albums, collections, reviews, users, wishlists } from "../../db/schema";
 import { getAlbumSummaries } from "../albums/albums.service";
+import { getReviewEngagementMap } from "../community/likes.service";
 import {
   computeActivityScore,
   computeBayesianScore,
@@ -63,7 +64,7 @@ async function queryWishlistCounts(since?: Date) {
     .groupBy(wishlists.albumId);
 }
 
-export async function getHomeData(q: HomeQuery) {
+export async function getHomeData(q: HomeQuery, viewerId?: string) {
   const now = new Date();
   const sevenDaysAgo = new Date(now.getTime() - HITS_DAYS * 24 * 60 * 60 * 1000);
   const thirtyDaysAgo = new Date(now.getTime() - TOP_RATED_DAYS * 24 * 60 * 60 * 1000);
@@ -277,6 +278,10 @@ export async function getHomeData(q: HomeQuery) {
 
   const summariesMap = await getAlbumSummaries(uniqueAlbumIds);
 
+  // Hitung likeCount, commentCount, likedByMe untuk recentReviews
+  const recentReviewIds = recentReviewRows.map((r) => r.id);
+  const engagementMap = await getReviewEngagementMap(recentReviewIds, viewerId);
+
   const mapIdsToAlbums = (ids: string[]) =>
     ids
       .map((id) => summariesMap.get(id))
@@ -287,7 +292,9 @@ export async function getHomeData(q: HomeQuery) {
       todaysHits: mapIdsToAlbums(todaysHitsPick.ids),
       featured: mapIdsToAlbums(featuredPick.ids),
       topRatedThisMonth: mapIdsToAlbums(topRatedPick.ids),
-      recentReviews: recentReviewRows.map((row) => mapHomeReviewRow(row, summariesMap)),
+      recentReviews: recentReviewRows.map((row) =>
+        mapHomeReviewRow(row, summariesMap, engagementMap, viewerId)
+      ),
     },
     meta: {
       generatedAt: now.toISOString(),

@@ -308,6 +308,9 @@ export interface HomeReviewItem {
   updatedAt: string;
   author: HomeReviewAuthor;
   album: HomeReviewAlbum | null;
+  likeCount?: number;
+  commentCount?: number;
+  likedByMe?: boolean;
 }
 
 export interface HomeData {
