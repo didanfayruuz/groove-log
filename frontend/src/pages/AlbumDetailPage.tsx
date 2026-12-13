@@ -281,12 +281,7 @@ export default function AlbumDetailPage({
                   ) : (
                     <span />
                   )}
-                  <Link
-                    to={`/albums/${album.id}/reviews`}
-                    className="text-sm font-semibold text-brand hover:text-brand-dark hover:underline"
-                  >
-                    See all reviews →
-                  </Link>
+                  
                 </div>
               )}
 
