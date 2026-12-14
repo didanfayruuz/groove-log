@@ -9,12 +9,16 @@ import {
 } from "@/components/ui/dialog";
 import { ApiError } from "@/services/api";
 import { useSaveCollection } from "@/hooks/useAlbumDetail";
-import type { AlbumDetail, CollectionItem, CollectionStatus } from "@/types/api";
+import type { Album, CollectionItem, CollectionStatus, Release } from "@/types/api";
+
+type CollectionModalAlbum = Pick<Album, "id" | "title" | "artists"> & {
+  releases?: Release[];
+};
 
 interface AddToCollectionModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  album: AlbumDetail;
+  album: CollectionModalAlbum;
   existingItem: CollectionItem | null;
 }
 
@@ -161,7 +165,7 @@ export default function AddToCollectionModal({
                 <option value="">
                   Album-level entry (no specific edition)
                 </option>
-                {album.releases.map((r) => (
+                {(album.releases ?? []).map((r) => (
                   <option key={r.id} value={r.id}>
                     {[r.format || "Edition", r.countryName || r.country, (r.releaseDate ?? r.date)?.slice(0, 4)]
                       .filter(Boolean)
