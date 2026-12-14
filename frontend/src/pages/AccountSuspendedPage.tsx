@@ -1,4 +1,4 @@
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { ShieldAlert } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import SystemAlert from "@/components/shared/SystemAlert";
@@ -6,8 +6,10 @@ import SystemAlert from "@/components/shared/SystemAlert";
 export default function AccountSuspendedPage() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
 
-  const isBanned = user?.status === "banned";
+  const isBanned =
+    user?.status === "banned" || searchParams.get("status") === "banned";
 
   const handleLogout = async () => {
     await logout();
@@ -31,8 +33,12 @@ export default function AccountSuspendedPage() {
 
       <SystemAlert
         variant={isBanned ? "error" : "warning"}
-        title={isBanned ? "Account permanently restricted" : "Account suspended"}
-        description="Your account is suspended, so member actions are disabled. Contact the GrooveLog team if you think this is a mistake."
+        title={isBanned ? "Account permanently banned" : "Account suspended"}
+        description={
+          isBanned
+            ? "Your account has been permanently banned, so member access is disabled. Contact the GrooveLog team if you think this is a mistake."
+            : "Your account is suspended, so member actions are disabled. Contact the GrooveLog team if you think this is a mistake."
+        }
         className="mt-5 w-full text-left"
       />
 
