@@ -169,11 +169,25 @@ export type AlbumSummaryLike = {
   artists: { id: string; name: string }[];
 };
 
+export type ReviewEngagement = {
+  likeCount: number;
+  commentCount: number;
+  likedByMe: boolean;
+};
+
 export function mapHomeReviewRow(
   row: RawHomeReviewRow,
-  albumSummaries: ReadonlyMap<string, AlbumSummaryLike>
+  albumSummaries: ReadonlyMap<string, AlbumSummaryLike>,
+  engagementMap: Map<string, ReviewEngagement> | null = null,
+  viewerId?: string
 ) {
   const summary = albumSummaries.get(row.albumId);
+  const engagement = engagementMap?.get(row.id) ?? {
+    likeCount: 0,
+    commentCount: 0,
+    likedByMe: false,
+  };
+
   return {
     id: row.id,
     rating: Number(row.rating),
@@ -196,5 +210,8 @@ export function mapHomeReviewRow(
           artists: summary.artists,
         }
       : null,
+    likeCount: engagement.likeCount,
+    commentCount: engagement.commentCount,
+    likedByMe: viewerId ? engagement.likedByMe : false,
   };
 }

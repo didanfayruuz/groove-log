@@ -5,10 +5,15 @@ import { homeQuerySchema } from "./home.validators";
 
 export const getHome = asyncHandler(async (req, res) => {
   const q = homeQuerySchema.parse(cleanQuery(req.query));
-  const result = await service.getHomeData(q);
+  const result = await service.getHomeData(q, req.user?.id);
 
-  // Cache publik ringan 30 detik (+ stale-while-revalidate 60 detik) untuk Landing Page
-  res.setHeader("Cache-Control", "public, max-age=30, stale-while-revalidate=60");
+  // Respons personal (likedByMe) tidak boleh di-cache bersama. Tamu tetap dapat cache publik ringan.
+  if (req.user) {
+    res.setHeader("Cache-Control", "private, no-store");
+  } else {
+    res.setHeader("Cache-Control", "public, max-age=30, stale-while-revalidate=60");
+  }
+  res.setHeader("Vary", "Cookie");
   // Catatan: getHomeData(q) sudah mengembalikan { data, meta }, jangan dibungkus { data: result } lagi
   res.json(result);
 });
