@@ -21,7 +21,9 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [isSuspendedError, setIsSuspendedError] = useState(false);
+  const [accountRestriction, setAccountRestriction] = useState<
+    "suspended" | "banned" | null
+  >(null);
   const [emailError, setEmailError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -29,7 +31,7 @@ export default function LoginPage() {
     e.preventDefault();
     setError(null);
     setEmailError(null);
-    setIsSuspendedError(false);
+    setAccountRestriction(null);
 
     const trimmedEmail = email.trim().toLowerCase();
     if (!trimmedEmail || !password) {
@@ -45,7 +47,7 @@ export default function LoginPage() {
     try {
       const loggedUser = await login({ email: trimmedEmail, password });
       if (loggedUser.status === "suspended" || loggedUser.status === "banned") {
-        navigate("/suspended", { replace: true });
+        navigate(`/suspended?status=${loggedUser.status}`, { replace: true });
         return;
       }
 
@@ -69,11 +71,18 @@ export default function LoginPage() {
     } catch (err) {
       if (
         err instanceof ApiError &&
-        (err.code === "ACCOUNT_SUSPENDED" ||
-          err.code === "ACCOUNT_BANNED" ||
-          /suspend|ban/i.test(err.message))
+        (err.code === "ACCOUNT_BANNED" ||
+          (err.code !== "ACCOUNT_SUSPENDED" && /ban|blokir/i.test(err.message)))
       ) {
-        setIsSuspendedError(true);
+        setAccountRestriction("banned");
+        setError(
+          "Your account has been permanently banned, so member access is disabled. Contact the GrooveLog team if you think this is a mistake."
+        );
+      } else if (
+        err instanceof ApiError &&
+        (err.code === "ACCOUNT_SUSPENDED" || /suspend|tangguh/i.test(err.message))
+      ) {
+        setAccountRestriction("suspended");
         setError(
           "Your account is suspended, so member actions are disabled. Contact the GrooveLog team if you think this is a mistake."
         );
@@ -102,11 +111,17 @@ export default function LoginPage() {
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         {error && (
           <SystemAlert
-            variant={isSuspendedError ? "warning" : "error"}
-            title={isSuspendedError ? "Account suspended" : "Login failed"}
+            variant={accountRestriction === "suspended" ? "warning" : "error"}
+            title={
+              accountRestriction === "banned"
+                ? "Account banned"
+                : accountRestriction === "suspended"
+                  ? "Account suspended"
+                  : "Login failed"
+            }
             description={error}
-            actionLabel={isSuspendedError ? "Details" : undefined}
-            actionTo={isSuspendedError ? "/suspended" : undefined}
+            actionLabel={accountRestriction ? "Details" : undefined}
+            actionTo={accountRestriction ? `/suspended?status=${accountRestriction}` : undefined}
           />
         )}
 
@@ -128,7 +143,7 @@ export default function LoginPage() {
             }}
             placeholder="name@email.com"
             className={`${baseInputClass} ${
-              emailError || (error && !isSuspendedError)
+              emailError || (error && !accountRestriction)
                 ? INPUT_ERROR_CLASS
                 : "border-gray-200 focus:border-brand focus:ring-brand/20"
             }`}
@@ -153,7 +168,7 @@ export default function LoginPage() {
               onChange={(e) => setPassword(e.target.value)}
               placeholder="At least 8 characters"
               className={`${baseInputClass} pr-10 ${
-                error && !isSuspendedError
+                error && !accountRestriction
                   ? INPUT_ERROR_CLASS
                   : "border-gray-200 focus:border-brand focus:ring-brand/20"
               }`}
