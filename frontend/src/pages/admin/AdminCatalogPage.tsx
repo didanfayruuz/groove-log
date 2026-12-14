@@ -115,7 +115,7 @@ export default function AdminCatalogPage() {
               className="inline-flex items-center gap-2 rounded-lg bg-amber-500 px-3.5 py-2 text-sm font-semibold text-white shadow-xs hover:bg-amber-600"
             >
               <Plus className="h-4 w-4" />
-              <span>+ Tambah</span>
+              <span>Tambah</span>
             </Link>
           ) : (
             <button
@@ -125,7 +125,7 @@ export default function AdminCatalogPage() {
               className="inline-flex cursor-not-allowed items-center gap-2 rounded-lg bg-amber-500 px-3.5 py-2 text-sm font-semibold text-white opacity-50"
             >
               <Plus className="h-4 w-4" />
-              <span>+ Tambah</span>
+              <span>Tambah</span>
             </button>
           )}
         </div>

@@ -187,7 +187,7 @@ export function GenreAutocomplete({
           className="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-3 text-xs font-semibold text-navy-900 hover:bg-gray-50 disabled:opacity-50"
         >
           <Plus className="h-3.5 w-3.5" />
-          <span>+ Tambah</span>
+          <span>Tambah</span>
         </button>
       </div>
 

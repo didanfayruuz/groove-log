@@ -250,7 +250,7 @@ export default function AdminUsersPage() {
             className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-sm font-semibold text-navy-900 shadow-xs hover:bg-gray-50"
           >
             <Download className="h-4 w-4" />
-            <span>+ Unduh CSV</span>
+            <span>Unduh CSV</span>
           </button>
 
           {/* TODO: Hubungkan jika endpoint POST /api/admin/users ditambahkan di backend */}
@@ -270,7 +270,7 @@ export default function AdminUsersPage() {
             className="inline-flex items-center gap-2 rounded-lg bg-amber-500 px-3.5 py-2 text-sm font-semibold text-white shadow-xs hover:bg-amber-600 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Plus className="h-4 w-4" />
-            <span>+ Tambah user</span>
+            <span>Tambah user</span>
           </button>
         </div>
       </div>
