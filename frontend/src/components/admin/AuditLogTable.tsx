@@ -81,6 +81,7 @@ export default function AuditLogTable() {
                 <option value="report.dismiss">report.dismiss</option>
                 <option value="catalog.create">catalog.create</option>
                 <option value="catalog.update">catalog.update</option>
+                <option value="catalog.delete">catalog.delete</option>
                 <option value="comment.hide">comment.hide</option>
               </select>
               <ChevronDown

@@ -5,6 +5,7 @@ export const MODERATION_ACTIONS = [
   "review.restore",
   "catalog.create",
   "catalog.update",
+  "catalog.delete",
   "report.resolve",
   "report.dismiss",
   "comment.hide",

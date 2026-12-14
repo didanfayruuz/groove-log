@@ -225,6 +225,10 @@ export interface UpdateAdminAlbumPayload {
   reason: string;
 }
 
+export interface DeleteAdminAlbumPayload {
+  reason: string;
+}
+
 export interface AdminLogsParams {
   page?: number;
   limit?: number;
@@ -389,6 +393,14 @@ export const adminApi = {
     (
       await adminRequest<{ data: AdminAlbumDetail }>(`/admin/albums/${id}`, {
         method: "PATCH",
+        body: JSON.stringify(payload),
+      })
+    ).data,
+
+  deleteAlbum: async (id: string, payload: DeleteAdminAlbumPayload) =>
+    (
+      await adminRequest<{ data: { id: string; title: string } }>(`/admin/albums/${id}`, {
+        method: "DELETE",
         body: JSON.stringify(payload),
       })
     ).data,

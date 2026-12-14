@@ -262,6 +262,7 @@ export type ModerationAction =
   | "review.restore"
   | "catalog.create"
   | "catalog.update"
+  | "catalog.delete"
   | "report.resolve"
   | "report.dismiss"
   | "comment.hide";

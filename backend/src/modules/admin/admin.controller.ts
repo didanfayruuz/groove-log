@@ -19,6 +19,7 @@ import {
   changeUserRoleSchema,
   changeUserStatusSchema,
   createAdminAlbumSchema,
+  deleteAdminAlbumSchema,
   moderateReviewSchema,
   resolveAdminReportSchema,
   updateAdminAlbumSchema,
@@ -140,6 +141,12 @@ export const updateAlbum = asyncHandler(async (req, res) => {
   const id = uuidParamSchema.parse(req.params.id);
   const body = updateAdminAlbumSchema.parse(req.body);
   res.json({ data: await catalogService.updateAdminAlbum(req.user!, id, body) });
+});
+
+export const deleteAlbum = asyncHandler(async (req, res) => {
+  const id = uuidParamSchema.parse(req.params.id);
+  const body = deleteAdminAlbumSchema.parse(req.body);
+  res.json({ data: await catalogService.deleteAdminAlbum(req.user!, id, body) });
 });
 
 export const listLogs = asyncHandler(async (req, res) => {
