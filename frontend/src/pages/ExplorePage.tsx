@@ -1,9 +1,8 @@
 import { useMemo, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
 import { homeApi } from "@/services/api";
 import { useAuth } from "@/context/AuthContext";
+import { useAlbumDetail, useMyLibraryStatus } from "@/hooks/useAlbumDetail";
 import { useToggleFeedReviewLike } from "@/hooks/useCommunity";
 import type { Album, HomeReviewItem, Review } from "@/types/api";
 import AlbumCard from "@/components/shared/AlbumCard";
@@ -13,6 +12,7 @@ import {
   ErrorState,
 } from "@/components/shared/States";
 import { Skeleton } from "@/components/ui/skeleton";
+import AddToCollectionModal from "@/components/album/AddToCollectionModal";
 import ExploreHero from "@/components/explore/ExploreHero";
 import SectionHeader from "@/components/explore/SectionHeader";
 import TodaysHits from "@/components/explore/TodaysHits";
@@ -40,15 +40,20 @@ function toModalReview(review: ReviewWithExtras): Review {
 
 export default function ExplorePage() {
   const { user } = useAuth();
-  const navigate = useNavigate();
-  const location = useLocation();
   const queryClient = useQueryClient();
 
   const [loginPromptTitle, setLoginPromptTitle] = useState<string | null>(null);
+  const [quickAddAlbum, setQuickAddAlbum] = useState<Album | null>(null);
   const [commentReview, setCommentReview] = useState<ReviewWithExtras | null>(null);
   const [reportReview, setReportReview] = useState<ReviewWithExtras | null>(null);
 
   const likeMutation = useToggleFeedReviewLike();
+
+  const quickAddDetailQuery = useAlbumDetail(quickAddAlbum?.id ?? "");
+  const quickAddLibraryQuery = useMyLibraryStatus(
+    quickAddAlbum?.id ?? "",
+    Boolean(user && quickAddAlbum)
+  );
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["home"],
@@ -56,14 +61,12 @@ export default function ExplorePage() {
     staleTime: 30_000,
   });
 
-  const handleQuickAdd = () => {
+  const handleQuickAdd = (album: Album) => {
     if (!user) {
-      navigate("/login", { state: { from: location } });
+      setLoginPromptTitle("Log in to add albums to your collection");
       return;
     }
-    toast.info(
-      "Open an album detail page to add it to your collection or wishlist."
-    );
+    setQuickAddAlbum(album);
   };
 
   // Menangani Like pada Recent Reviews
@@ -245,6 +248,16 @@ export default function ExplorePage() {
           </>
         )}
       </div>
+
+      {/* Quick Add to Collection Modal */}
+      {quickAddAlbum && (
+        <AddToCollectionModal
+          open={Boolean(quickAddAlbum)}
+          onOpenChange={(open) => !open && setQuickAddAlbum(null)}
+          album={quickAddDetailQuery.data ?? quickAddAlbum}
+          existingItem={quickAddLibraryQuery.data?.collectionItem ?? null}
+        />
+      )}
 
       {/* Login Prompt */}
       <LoginPromptDialog
