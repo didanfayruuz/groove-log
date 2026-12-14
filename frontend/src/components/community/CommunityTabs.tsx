@@ -15,7 +15,7 @@ export default function CommunityTabs({
   onChange,
 }: CommunityTabsProps) {
   return (
-    <div className="grid grid-cols-2 border-b border-gray-300 bg-white rounded-t-xl">
+    <div className="grid grid-cols-2 border-b border-gray-300 rounded-t-xl">
       {TABS.map((t) => {
         const active = activeTab === t.value;
         return (
