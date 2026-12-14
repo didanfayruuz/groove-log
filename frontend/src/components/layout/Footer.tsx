@@ -6,7 +6,7 @@ const muted = "text-slate-400";
 export default function Footer() {
   return (
     <footer className="mt-20 border-t border-navy-800 bg-navy-950 text-sm text-slate-300">
-      <div className="mx-auto w-full max-w-[1440px] px-4 py-14 sm:px-6 lg:px-10">
+      <div className="mx-auto w-full max-w-360 px-4 py-14 sm:px-6 lg:px-10">
         <div className="grid gap-10 md:grid-cols-12">
           {/* Kolom Brand & Deskripsi */}
           <div className="md:col-span-4 lg:col-span-3">
