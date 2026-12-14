@@ -140,14 +140,6 @@ export default function AdminSettingsPage() {
           <section className="rounded-xl border border-gray-200 bg-white p-6 shadow-xs">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-base font-bold text-navy-900">Profil Admin</h2>
-              <button
-                type="button"
-                onClick={handleSave}
-                disabled={updateProfileMutation.isPending}
-                className="rounded-lg bg-amber-500 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-amber-600 disabled:opacity-60"
-              >
-                {updateProfileMutation.isPending ? "Menyimpan..." : "Simpan profil"}
-              </button>
             </div>
 
             {profileError && (
