@@ -185,12 +185,12 @@ export default function ExplorePage() {
         {!isLoading && !isError && home && (
           <>
             <section className="space-y-4">
-              <SectionHeader title="Today's Hits" to="/catalog" />
+              <SectionHeader title="Today's Hits" />
               <TodaysHits albums={home.todaysHits.slice(0, 2)} />
             </section>
 
             <section className="space-y-4">
-              <SectionHeader title="Featured Albums" to="/catalog" />
+              <SectionHeader title="Featured Albums" />
               {home.featured.length === 0 ? (
                 <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
                   <EmptyState
@@ -215,7 +215,6 @@ export default function ExplorePage() {
             <section className="space-y-4">
               <SectionHeader
                 title="Top Rated This Month"
-                to="/catalog?sort=rating"
               />
               <TopRatedList albums={home.topRatedThisMonth.slice(0, 12)} />
             </section>
