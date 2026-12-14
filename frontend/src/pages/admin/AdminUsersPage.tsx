@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronDown, Download, Loader2, Plus, Search, Shield } from "lucide-react";
+import { ChevronDown, Download, Loader2, Search, Shield } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
 import {
@@ -251,26 +251,6 @@ export default function AdminUsersPage() {
           >
             <Download className="h-4 w-4" />
             <span>Unduh CSV</span>
-          </button>
-
-          {/* TODO: Hubungkan jika endpoint POST /api/admin/users ditambahkan di backend */}
-          <button
-            type="button"
-            disabled={!permissions.canChangeRoles}
-            title={
-              permissions.canChangeRoles
-                ? "Buat akun staf/user baru"
-                : "Butuh akses admin"
-            }
-            onClick={() =>
-              toast.info(
-                "Pembuatan user manual dari Admin belum memiliki endpoint backend; user dapat mendaftar lewat /register lalu diubah rolenya di sini."
-              )
-            }
-            className="inline-flex items-center gap-2 rounded-lg bg-amber-500 px-3.5 py-2 text-sm font-semibold text-white shadow-xs hover:bg-amber-600 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <Plus className="h-4 w-4" />
-            <span>Tambah user</span>
           </button>
         </div>
       </div>
