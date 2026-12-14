@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { ChevronDown, Loader2, Pencil, Plus, Search, Trash2, Upload } from "lucide-react";
+import { ChevronDown, Loader2, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import AlbumCover from "@/components/shared/AlbumCover";
 import Pagination from "@/components/shared/Pagination";
@@ -95,20 +95,6 @@ export default function AdminCatalogPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          {/* TODO: Sambungkan jika endpoint import CSV tersedia di backend */}
-          <button
-            type="button"
-            disabled={!permissions.canManageCatalog}
-            title={!permissions.canManageCatalog ? "Butuh akses admin" : undefined}
-            onClick={() =>
-              toast.info("Fitur Impor CSV akan aktif setelah endpoint backend tersedia.")
-            }
-            className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-sm font-semibold text-navy-900 shadow-xs hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <Upload className="h-4 w-4" />
-            <span>Impor CSV</span>
-          </button>
-
           {permissions.canManageCatalog ? (
             <Link
               to="/admin/catalog/new"
