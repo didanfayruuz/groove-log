@@ -8,6 +8,7 @@ import {
   changeUserRoleSchema,
   changeUserStatusSchema,
   createAdminAlbumSchema,
+  deleteAdminAlbumSchema,
   moderateReviewSchema,
   resolveAdminReportSchema,
   updateAdminAlbumSchema,
@@ -81,6 +82,12 @@ adminRouter.patch(
   ...writeGuards,
   validateBody(updateAdminAlbumSchema),
   c.updateAlbum
+);
+adminRouter.delete(
+  "/albums/:id",
+  ...writeGuards,
+  validateBody(deleteAdminAlbumSchema),
+  c.deleteAlbum
 );
 
 // Audit Logs (read-only)

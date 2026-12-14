@@ -26,6 +26,7 @@ import type {
   AdminAlbumsQuery,
   AdminOptionSearchQuery,
   CreateAdminAlbumInput,
+  DeleteAdminAlbumInput,
   UpdateAdminAlbumInput,
 } from "./admin.validators";
 
@@ -590,4 +591,44 @@ export async function updateAdminAlbum(
   });
 
   return getAdminAlbumDetail(albumId);
+}
+
+// ---------- DELETE /api/admin/albums/:id ----------
+export async function deleteAdminAlbum(
+  actor: AuthUser,
+  albumId: string,
+  input: DeleteAdminAlbumInput
+) {
+  const decision = canManageCatalog({ actor });
+  if (!decision.ok) throw new AppError(decision.status, decision.message, decision.code);
+
+  return db.transaction(async (tx) => {
+    const [current] = await tx
+      .select({
+        id: albums.id,
+        title: albums.title,
+      })
+      .from(albums)
+      .where(eq(albums.id, albumId))
+      .for("update");
+
+    if (!current) throw new AppError(404, "Album tidak ditemukan", "ALBUM_NOT_FOUND");
+
+    await tx.delete(albums).where(eq(albums.id, albumId));
+
+    await tx.insert(moderationLogs).values({
+      adminId: actor.id,
+      targetType: "album",
+      targetId: albumId,
+      action: "catalog.delete",
+      reason: input.reason,
+      metadata: buildLogMetadata({
+        action: "catalog.delete",
+        albumId,
+        title: current.title,
+      }),
+    });
+
+    return { id: current.id, title: current.title };
+  });
 }

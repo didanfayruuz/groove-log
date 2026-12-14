@@ -63,3 +63,19 @@ export function useUpdateAdminAlbum(albumId: string) {
     },
   });
 }
+
+export function useDeleteAdminAlbum() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ albumId, reason }: { albumId: string; reason: string }) =>
+      adminApi.deleteAlbum(albumId, { reason }),
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["admin", "albums"] });
+      queryClient.removeQueries({ queryKey: ["admin", "album", variables.albumId] });
+      queryClient.invalidateQueries({ queryKey: ["admin", "stats"] });
+      queryClient.invalidateQueries({ queryKey: ["admin", "logs"] });
+      queryClient.removeQueries({ queryKey: ["album", variables.albumId] });
+      queryClient.invalidateQueries({ queryKey: ["albums"] });
+    },
+  });
+}

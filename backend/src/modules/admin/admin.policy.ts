@@ -91,14 +91,14 @@ export function canChangeUserRole(args: {
   return { ok: true };
 }
 
-// 3. Izin tulis katalog (POST / PATCH)
+// 3. Izin tulis katalog (POST / PATCH / DELETE)
 export function canManageCatalog(args: { actor: ActorInfo }): PolicyDecision {
   if (args.actor.role !== "admin") {
     return {
       ok: false,
       status: 403,
       code: "ADMIN_ONLY_ACTION",
-      message: "Hanya admin yang boleh menambah atau mengubah data katalog",
+      message: "Hanya admin yang boleh menambah, mengubah, atau menghapus data katalog",
     };
   }
   return { ok: true };
@@ -166,6 +166,7 @@ export type LogMetadataInput =
     }
   | { action: "catalog.create"; albumId: string; title: string }
   | { action: "catalog.update"; albumId: string; title: string; changedFields: string[] }
+  | { action: "catalog.delete"; albumId: string; title: string }
   | {
       action: "report.resolve";
       reportId: string;
@@ -213,6 +214,8 @@ export function buildLogMetadata(input: LogMetadataInput): Record<string, unknow
         title: input.title,
         changedFields: input.changedFields,
       };
+    case "catalog.delete":
+      return { albumId: input.albumId, title: input.title };
     case "report.resolve":
       return {
         reportId: input.reportId,

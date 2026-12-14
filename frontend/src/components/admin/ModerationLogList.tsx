@@ -8,6 +8,7 @@ const ACTION_LABELS: Record<ModerationAction, { label: string; dot: string }> = 
   "review.restore": { label: "Pulihkan review", dot: "bg-emerald-500" },
   "catalog.create": { label: "Tambah album katalog", dot: "bg-emerald-500" },
   "catalog.update": { label: "Edit album katalog", dot: "bg-amber-500" },
+  "catalog.delete": { label: "Hapus album katalog", dot: "bg-red-500" },
   "report.resolve": { label: "Resolve report", dot: "bg-emerald-500" },
   "report.dismiss": { label: "Dismiss report", dot: "bg-slate-400" },
   "comment.hide": { label: "Sembunyikan komentar", dot: "bg-red-500" },

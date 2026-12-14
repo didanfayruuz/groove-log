@@ -178,6 +178,13 @@ test("buildLogMetadata: tidak membocorkan data pribadi & catat operasi unban", (
     toStatus: "active",
     operation: "unban",
   });
+
+  const deleteCatalogMeta = buildLogMetadata({
+    action: "catalog.delete",
+    albumId: "al-1",
+    title: "Dirt",
+  });
+  assert.deepEqual(deleteCatalogMeta, { albumId: "al-1", title: "Dirt" });
 });
 
 test("computeChangedFields: urutan artistIds sensitif, urutan genreIds tidak sensitif", () => {

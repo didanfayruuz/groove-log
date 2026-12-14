@@ -1,13 +1,25 @@
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { ChevronDown, Pencil, Plus, Search, Trash2, Upload } from "lucide-react";
+import { ChevronDown, Loader2, Pencil, Plus, Search, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import AlbumCover from "@/components/shared/AlbumCover";
 import Pagination from "@/components/shared/Pagination";
 import { EmptyState, ErrorState } from "@/components/shared/States";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { extractApiErrorMessage, type AdminAlbumItem } from "@/features/admin/adminApi";
 import { useAdminPermissions } from "@/features/admin/useAdminMe";
-import { useAdminAlbums } from "@/features/admin/useAdminAlbums";
-import { AdminTableSkeleton } from "@/components/admin/AdminFeedbackPrimitives";
+import { useAdminAlbums, useDeleteAdminAlbum } from "@/features/admin/useAdminAlbums";
+import {
+  AdminFieldError,
+  AdminTableSkeleton,
+} from "@/components/admin/AdminFeedbackPrimitives";
 
 export default function AdminCatalogPage() {
   const { permissions } = useAdminPermissions();
@@ -15,6 +27,9 @@ export default function AdminCatalogPage() {
   const [primaryType, setPrimaryType] = useState<string>("all");
   const [statusFilter, setStatusFilter] = useState<"all" | "published" | "draft">("all");
   const [page, setPage] = useState(1);
+  const [deleteTarget, setDeleteTarget] = useState<AdminAlbumItem | null>(null);
+  const [deleteReason, setDeleteReason] = useState("");
+  const [deleteReasonError, setDeleteReasonError] = useState("");
 
   const albumsQuery = useAdminAlbums({
     page,
@@ -23,9 +38,50 @@ export default function AdminCatalogPage() {
     primaryType: primaryType === "all" ? undefined : primaryType,
     sort: "created",
   });
+  const deleteMutation = useDeleteAdminAlbum();
 
   const albums = albumsQuery.data?.data ?? [];
   const meta = albumsQuery.data?.meta;
+
+  const openDeleteDialog = (album: AdminAlbumItem) => {
+    setDeleteTarget(album);
+    setDeleteReason("");
+    setDeleteReasonError("");
+  };
+
+  const closeDeleteDialog = () => {
+    if (deleteMutation.isPending) return;
+    setDeleteTarget(null);
+    setDeleteReason("");
+    setDeleteReasonError("");
+  };
+
+  const handleConfirmDelete = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!deleteTarget) return;
+
+    const trimmed = deleteReason.trim();
+    if (trimmed.length < 3 || trimmed.length > 500) {
+      setDeleteReasonError("Alasan penghapusan wajib diisi (3–500 karakter).");
+      return;
+    }
+
+    try {
+      const deleted = await deleteMutation.mutateAsync({
+        albumId: deleteTarget.id,
+        reason: trimmed,
+      });
+      toast.success(`Album "${deleted.title}" berhasil dihapus dari katalog.`);
+      if (albums.length === 1 && page > 1) {
+        setPage((p) => Math.max(1, p - 1));
+      }
+      setDeleteTarget(null);
+      setDeleteReason("");
+      setDeleteReasonError("");
+    } catch (err) {
+      toast.error(extractApiErrorMessage(err, "Gagal menghapus album."));
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -237,11 +293,7 @@ export default function AdminCatalogPage() {
                               ? "Butuh akses admin"
                               : "Hapus album"
                           }
-                          onClick={() =>
-                            toast.info(
-                              "Endpoint hapus album belum tersedia di backend saat ini."
-                            )
-                          }
+                          onClick={() => openDeleteDialog(alb)}
                           className="rounded-md border border-red-200 bg-red-50 p-1.5 text-red-600 hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-40"
                           aria-label={`Hapus ${alb.title}`}
                         >
@@ -268,6 +320,92 @@ export default function AdminCatalogPage() {
           </div>
         )}
       </div>
+
+      {/* Modal Konfirmasi Hapus Album */}
+      <Dialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => {
+          if (!open) closeDeleteDialog();
+        }}
+      >
+        <DialogContent className="sm:max-w-md bg-white p-6">
+          <DialogHeader>
+            <DialogTitle className="text-lg font-bold text-navy-900">
+              Hapus Album dari Katalog
+            </DialogTitle>
+            <DialogDescription>
+              {deleteTarget
+                ? `Album "${deleteTarget.title}" akan dihapus secara permanen beserta seluruh rilis, ulasan, koleksi, dan wishlist yang terkait.`
+                : ""}
+            </DialogDescription>
+          </DialogHeader>
+
+          {deleteTarget && (
+            <form onSubmit={handleConfirmDelete} className="space-y-4">
+              {(deleteTarget.reviewCount > 0 || deleteTarget.collectionCount > 0) && (
+                <div className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700">
+                  Data terkait yang akan ikut terhapus:{" "}
+                  <span className="font-semibold">
+                    {deleteTarget.reviewCount} ulasan
+                  </span>{" "}
+                  dan{" "}
+                  <span className="font-semibold">
+                    {deleteTarget.collectionCount} entri koleksi
+                  </span>
+                  .
+                </div>
+              )}
+
+              <div>
+                <label
+                  htmlFor="delete-album-reason"
+                  className="mb-1.5 block text-sm font-semibold text-navy-900"
+                >
+                  Alasan penghapusan (wajib, 3–500 karakter)
+                </label>
+                <textarea
+                  id="delete-album-reason"
+                  rows={3}
+                  maxLength={500}
+                  value={deleteReason}
+                  onChange={(e) => {
+                    setDeleteReason(e.target.value);
+                    if (deleteReasonError) setDeleteReasonError("");
+                  }}
+                  placeholder="Contoh: Entri duplikat atau metadata tidak valid..."
+                  className={`w-full rounded-lg border p-3 text-sm outline-none focus:ring-2 ${
+                    deleteReasonError
+                      ? "border-red-500 focus:ring-red-200"
+                      : "border-gray-200 focus:border-amber-500 focus:ring-amber-500/20"
+                  }`}
+                />
+                <AdminFieldError message={deleteReasonError} />
+              </div>
+
+              <DialogFooter className="m-0 border-0 bg-transparent p-0">
+                <button
+                  type="button"
+                  onClick={closeDeleteDialog}
+                  disabled={deleteMutation.isPending}
+                  className="rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-navy-900 hover:bg-gray-50 disabled:opacity-60"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={deleteMutation.isPending}
+                  className="inline-flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-60"
+                >
+                  {deleteMutation.isPending && (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  )}
+                  Hapus Album
+                </button>
+              </DialogFooter>
+            </form>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

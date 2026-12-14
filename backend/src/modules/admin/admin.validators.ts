@@ -187,6 +187,10 @@ export const updateAdminAlbumSchema = z.object({
   reason: reasonSchema,
 });
 
+export const deleteAdminAlbumSchema = z.object({
+  reason: reasonSchema,
+});
+
 // ---------- Logs ----------
 export const adminLogsQuerySchema = z
   .object({
@@ -215,4 +219,5 @@ export type AdminAlbumsQuery = z.infer<typeof adminAlbumsQuerySchema>;
 export type AdminOptionSearchQuery = z.infer<typeof adminOptionSearchSchema>;
 export type CreateAdminAlbumInput = z.infer<typeof createAdminAlbumSchema>;
 export type UpdateAdminAlbumInput = z.infer<typeof updateAdminAlbumSchema>;
+export type DeleteAdminAlbumInput = z.infer<typeof deleteAdminAlbumSchema>;
 export type AdminLogsQuery = z.infer<typeof adminLogsQuerySchema>;
